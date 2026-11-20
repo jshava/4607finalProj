@@ -40,6 +40,7 @@ def run(port: str, baud: int, output: str) -> None:
                     line = ""
                 if line:
                     print(line)
+                    # Button events update status until the next heartbeat.
                     if line.startswith("BUTTON_PRESSED"):
                         status = "BUTTON"
                     elif line.startswith("HEARTBEAT"):

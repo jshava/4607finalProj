@@ -17,6 +17,7 @@ static bool button_pressed(void) {
     bool released = gpio_get(BUTTON_GPIO);
     uint32_t now_ms = to_ms_since_boot(get_absolute_time());
 
+    // A released button reads HIGH because GP3 uses the Pico's internal pull-up.
     if (released != last_button_state) {
         debounce_deadline_ms = now_ms + DEBOUNCE_MS;
         last_button_state = released;
