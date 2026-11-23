@@ -1961,6 +1961,8 @@ Discarded input sections
                 0x00000000       0x38 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_i2c/i2c.c.o
  .text.i2c_read_burst_blocking
                 0x00000000       0x1c CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_i2c/i2c.c.o
+ .data.i2c0_inst
+                0x00000000        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_i2c/i2c.c.o
  .text          0x00000000        0x0 pico-sdk/src/rp2350/boot_stage2/CMakeFiles/bs2_default_library.dir/./bs2_default_padded.S.o
  .data          0x00000000        0x0 pico-sdk/src/rp2350/boot_stage2/CMakeFiles/bs2_default_library.dir/./bs2_default_padded.S.o
  .bss           0x00000000        0x0 pico-sdk/src/rp2350/boot_stage2/CMakeFiles/bs2_default_library.dir/./bs2_default_padded.S.o
@@ -3771,7 +3773,7 @@ END GROUP
                 0x20000110                        . = ALIGN (0x4)
  *(.uninitialized_data*)
 
-.data           0x20000110     0x14bc load address 0x10006ad4
+.data           0x20000110     0x14b4 load address 0x10006ad4
                 0x20000110                        __data_start__ = .
  *(vtable)
  *(.time_critical*)
@@ -3876,160 +3878,157 @@ END GROUP
  .data.i2c1_inst
                 0x200015b4        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_i2c/i2c.c.o
                 0x200015b4                i2c1_inst
- .data.i2c0_inst
-                0x200015bc        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_i2c/i2c.c.o
-                0x200015bc                i2c0_inst
  *(.sdata*)
  *(.got)
  *(.got.*)
-                0x200015c4                        . = ALIGN (0x4)
+                0x200015bc                        . = ALIGN (0x4)
  *(.after_data.*)
-                0x200015c4                        . = ALIGN (0x4)
-                0x200015c4                        PROVIDE (__mutex_array_start = .)
+                0x200015bc                        . = ALIGN (0x4)
+                0x200015bc                        PROVIDE (__mutex_array_start = .)
  *(SORT_BY_NAME(.mutex_array.*))
  *(.mutex_array)
- .mutex_array   0x200015c4        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio/stdio.c.o
-                0x200015cc                        PROVIDE (__mutex_array_end = .)
+ .mutex_array   0x200015bc        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio/stdio.c.o
+                0x200015c4                        PROVIDE (__mutex_array_end = .)
  *(.jcr)
-                0x200015cc                        . = ALIGN (0x4)
+                0x200015c4                        . = ALIGN (0x4)
 
-.igot.plt       0x200015cc        0x0 load address 0x10007f90
- .igot.plt      0x200015cc        0x0 CMakeFiles/attitude_trainer.dir/main.c.o
+.igot.plt       0x200015c4        0x0 load address 0x10007f88
+ .igot.plt      0x200015c4        0x0 CMakeFiles/attitude_trainer.dir/main.c.o
 
-.tdata          0x200015cc        0x0 load address 0x10007f90
-                0x200015cc                        . = ALIGN (0x4)
+.tdata          0x200015c4        0x0 load address 0x10007f88
+                0x200015c4                        . = ALIGN (0x4)
  *(.tdata .tdata.* .gnu.linkonce.td.*)
-                0x200015cc                        __tdata_end = .
-                0x200015cc                        PROVIDE (__data_end__ = .)
+                0x200015c4                        __tdata_end = .
+                0x200015c4                        PROVIDE (__data_end__ = .)
                 0x10006ad4                        __etext = LOADADDR (.data)
-                0x200015cc                        . = ALIGN (0x4)
+                0x200015c4                        . = ALIGN (0x4)
 
-.tbss           0x200015cc        0x0 load address 0x10007f90
-                0x200015cc                        __bss_start__ = .
-                0x200015cc                        __tls_base = .
+.tbss           0x200015c4        0x0 load address 0x10007f88
+                0x200015c4                        __bss_start__ = .
+                0x200015c4                        __tls_base = .
  *(.tbss .tbss.* .gnu.linkonce.tb.*)
  *(.tcommon)
-                0x200015cc                        . = ALIGN (0x4)
-                0x200015cc                        __tls_end = .
+                0x200015c4                        . = ALIGN (0x4)
+                0x200015c4                        __tls_end = .
 
-.tbss_space     0x200015cc        0x0 load address 0x10007f90
-                0x200015cc                        . = (__bss_start__ + SIZEOF (.tbss))
+.tbss_space     0x200015c4        0x0 load address 0x10007f88
+                0x200015c4                        . = (__bss_start__ + SIZEOF (.tbss))
 
-.bss            0x200015d0      0x950 load address 0x10007f90
-                0x200015d0                        . = ALIGN (0x4)
-                0x200015d0                        __tbss_end = .
+.bss            0x200015c8      0x950 load address 0x10007f88
+                0x200015c8                        . = ALIGN (0x4)
+                0x200015c8                        __tbss_end = .
  *(SORT_BY_ALIGNMENT(SORT_BY_NAME(.bss*)))
  .bss._cdcd_itf
-                0x200015d0       0xc8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/class/cdc/cdc_device.c.o
+                0x200015c8       0xc8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/class/cdc/cdc_device.c.o
  .bss.default_alarm_pool_entries
-                0x20001698      0x180 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/common/pico_time/time.c.o
+                0x20001690      0x180 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/common/pico_time/time.c.o
  .bss.last_avail_time.1
-                0x20001818        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
+                0x20001810        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
  .bss._app_driver
-                0x20001820        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
+                0x20001818        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
  .bss._cdcd_epbuf
-                0x20001824       0x80 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/class/cdc/cdc_device.c.o
+                0x2000181c       0x80 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/class/cdc/cdc_device.c.o
  .bss._cdcd_fifo_cfg
-                0x200018a4        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/class/cdc/cdc_device.c.o
- *fill*         0x200018a5        0x3 
+                0x2000189c        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/class/cdc/cdc_device.c.o
+ *fill*         0x2000189d        0x3 
  .bss._ctrl_epbuf
-                0x200018a8       0x40 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd_control.c.o
+                0x200018a0       0x40 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd_control.c.o
  .bss._ctrl_xfer
-                0x200018e8       0x14 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd_control.c.o
+                0x200018e0       0x14 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd_control.c.o
  .bss._sw_spin_locks
-                0x200018fc       0x20 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_sync_spin_lock/sync_spin_lock.c.o
-                0x200018fc                _sw_spin_locks
+                0x200018f4       0x20 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_sync_spin_lock/sync_spin_lock.c.o
+                0x200018f4                _sw_spin_locks
  .bss._tusb_rhport_role
-                0x2000191c        0x2 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/tusb.c.o
-                0x2000191c                _tusb_rhport_role
- *fill*         0x2000191e        0x2 
+                0x20001914        0x2 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/tusb.c.o
+                0x20001914                _tusb_rhport_role
+ *fill*         0x20001916        0x2 
  .bss._ubsd_mutexdef
-                0x20001920        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
+                0x20001918        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
  .bss._usbd_dev
-                0x20001928       0x54 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
+                0x20001920       0x54 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
  .bss._usbd_mutex
-                0x2000197c        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
- .bss._usbd_q   0x20001980        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
+                0x20001974        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
+ .bss._usbd_q   0x20001978        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
  .bss._usbd_qdef_buf
-                0x20001984       0xc0 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
-                0x20001984                _usbd_qdef_buf
+                0x2000197c       0xc0 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
+                0x2000197c                _usbd_qdef_buf
  .bss.chars_available_callback
-                0x20001a44        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
+                0x20001a3c        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
  .bss.chars_available_param
-                0x20001a48        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
- .bss.claimed   0x20001a4c        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_sync/sync.c.o
- .bss.claimed   0x20001a50        0x2 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_timer/timer.c.o
- *fill*         0x20001a52        0x2 
+                0x20001a40        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
+ .bss.claimed   0x20001a44        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_sync/sync.c.o
+ .bss.claimed   0x20001a48        0x2 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_timer/timer.c.o
+ *fill*         0x20001a4a        0x2 
  .bss.configured_freq
-                0x20001a54       0x28 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_clocks/clocks.c.o
+                0x20001a4c       0x28 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_clocks/clocks.c.o
  .bss.debounce_deadline_ms
-                0x20001a7c        0x4 CMakeFiles/attitude_trainer.dir/main.c.o
+                0x20001a74        0x4 CMakeFiles/attitude_trainer.dir/main.c.o
  .bss.desc_str.0
-                0x20001a80       0x28 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb_descriptors.c.o
- .bss.drivers   0x20001aa8        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio/stdio.c.o
+                0x20001a78       0x28 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb_descriptors.c.o
+ .bss.drivers   0x20001aa0        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio/stdio.c.o
  .bss.e15_last_sof
-                0x20001aac        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/portable/raspberrypi/rp2040/rp2040_usb.c.o
-                0x20001aac                e15_last_sof
- .bss.filter    0x20001ab0        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio/stdio.c.o
+                0x20001aa4        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/portable/raspberrypi/rp2040/rp2040_usb.c.o
+                0x20001aa4                e15_last_sof
+ .bss.filter    0x20001aa8        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio/stdio.c.o
  .bss.hw_endpoints
-                0x20001ab4      0x400 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/portable/raspberrypi/rp2040/dcd_rp2040.c.o
+                0x20001aac      0x400 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/portable/raspberrypi/rp2040/dcd_rp2040.c.o
  .bss.lazy_vsnprintf
-                0x20001eb4        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_printf/printf.c.o
+                0x20001eac        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_printf/printf.c.o
  .bss.load_value
-                0x20001eb8        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_watchdog/watchdog.c.o
+                0x20001eb0        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_watchdog/watchdog.c.o
  .bss.next_buffer_ptr
-                0x20001ebc        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/portable/raspberrypi/rp2040/dcd_rp2040.c.o
+                0x20001eb4        0x4 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/portable/raspberrypi/rp2040/dcd_rp2040.c.o
  .bss.one_shot_timer_crit_sec
-                0x20001ec0        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
+                0x20001eb8        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
  .bss.pitch_deg
-                0x20001ec8        0x4 CMakeFiles/attitude_trainer.dir/main.c.o
- .bss.pools     0x20001ecc       0x20 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/common/pico_time/time.c.o
+                0x20001ec0        0x4 CMakeFiles/attitude_trainer.dir/main.c.o
+ .bss.pools     0x20001ec4       0x20 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/common/pico_time/time.c.o
  .bss.retrieved_id
-                0x20001eec        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_unique_id/unique_id.c.o
- .bss.roll_deg  0x20001ef4        0x4 CMakeFiles/attitude_trainer.dir/main.c.o
+                0x20001ee4        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_unique_id/unique_id.c.o
+ .bss.roll_deg  0x20001eec        0x4 CMakeFiles/attitude_trainer.dir/main.c.o
  .bss.stdio_usb_mutex
-                0x20001ef8        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
+                0x20001ef0        0x8 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
  .bss.usbd_serial_str
-                0x20001f00       0x11 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb_descriptors.c.o
+                0x20001ef8       0x11 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb_descriptors.c.o
  .bss._app_driver_count
-                0x20001f11        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
+                0x20001f09        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
  .bss._sof_enable
-                0x20001f12        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/portable/raspberrypi/rp2040/dcd_rp2040.c.o
+                0x20001f0a        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/portable/raspberrypi/rp2040/dcd_rp2040.c.o
  .bss._usbd_queued_setup
-                0x20001f13        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
+                0x20001f0b        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/lib/tinyusb/src/device/usbd.c.o
  .bss.button_was_pressed.0
-                0x20001f14        0x1 CMakeFiles/attitude_trainer.dir/main.c.o
+                0x20001f0c        0x1 CMakeFiles/attitude_trainer.dir/main.c.o
  .bss.irq_handler_chain_free_slot_head
-                0x20001f15        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_irq/irq.c.o
- .bss.itf_num   0x20001f16        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_usb_reset/usb_reset.c.o
+                0x20001f0d        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_irq/irq.c.o
+ .bss.itf_num   0x20001f0e        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_usb_reset/usb_reset.c.o
  .bss.last_button_state
-                0x20001f17        0x1 CMakeFiles/attitude_trainer.dir/main.c.o
+                0x20001f0f        0x1 CMakeFiles/attitude_trainer.dir/main.c.o
  .bss.led_state
-                0x20001f18        0x1 CMakeFiles/attitude_trainer.dir/main.c.o
+                0x20001f10        0x1 CMakeFiles/attitude_trainer.dir/main.c.o
  .bss.lock_internal_notify_count
-                0x20001f19        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/common/pico_sync/lock_core.c.o
-                0x20001f19                lock_internal_notify_count
+                0x20001f11        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/common/pico_sync/lock_core.c.o
+                0x20001f11                lock_internal_notify_count
  .bss.low_priority_irq_num
-                0x20001f1a        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
+                0x20001f12        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
  .bss.mpu_ready
-                0x20001f1b        0x1 CMakeFiles/attitude_trainer.dir/main.c.o
+                0x20001f13        0x1 CMakeFiles/attitude_trainer.dir/main.c.o
  .bss.one_shot_timer_pending
-                0x20001f1c        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
+                0x20001f14        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_stdio_usb/stdio_usb.c.o
  .bss.user_irq_claimed
-                0x20001f1d        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_irq/irq.c.o
+                0x20001f15        0x1 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/hardware_irq/irq.c.o
  *(COMMON)
                 [!provide]                        PROVIDE (__global_pointer$ = (. + 0x800))
  *(.sbss*)
-                0x20001f20                        . = ALIGN (0x4)
- *fill*         0x20001f1e        0x2 
-                0x20001f20                        __bss_end__ = .
+                0x20001f18                        . = ALIGN (0x4)
+ *fill*         0x20001f16        0x2 
+                0x20001f18                        __bss_end__ = .
                 [!provide]                        PROVIDE (__tls_start = SIZEOF (.tdata)?ADDR (.tdata):ADDR (.tbss))
                 [!provide]                        PROVIDE (__tls_size = (__tls_end - __tls_start))
                 0x00000001                        PROVIDE (__tls_align = MAX (ALIGNOF (.tdata), ALIGNOF (.tbss)))
                 [!provide]                        PROVIDE (__tls_size_align = ALIGN (__tls_size, __tls_align))
                 0x00000008                        PROVIDE (__arm32_tls_tcb_offset = MAX (0x8, __tls_align))
                 0x00000000                        PROVIDE (__tdata_size = SIZEOF (.tdata))
-                0x10007f90                        PROVIDE (__tdata_source = LOADADDR (.tdata))
+                0x10007f88                        PROVIDE (__tdata_source = LOADADDR (.tdata))
                 0x00000000                        PROVIDE (__tbss_size = SIZEOF (.tbss))
                 [!provide]                        PROVIDE (__tbss_offset = (ADDR (.tbss) - __tls_start))
 
@@ -4037,59 +4036,59 @@ END GROUP
  *(.tlsX_not_needed_marker)
                 [!provide]                        PROVIDE (__tlsX_align = (SIZEOF (.tlsX_not_needed_marker) > 0x0)?0x4:__tls_align)
                 [!provide]                        PROVIDE (__tlsX_size_align = (SIZEOF (.tlsX_not_needed_marker) > 0x0)?0x0:__tls_size_align)
-                0x200015cc                        __tls_start = DEFINED (__tls_start)?__tls_start:SIZEOF (.tdata)?ADDR (.tdata):ADDR (.tbss)
+                0x200015c4                        __tls_start = DEFINED (__tls_start)?__tls_start:SIZEOF (.tdata)?ADDR (.tdata):ADDR (.tbss)
                 0x00000000                        __tls_size = DEFINED (__tls_size)?__tls_size:(__tls_end - __tls_start)
                 0x00000001                        __tls_align = DEFINED (__tls_align)?__tls_align:MAX (ALIGNOF (.tdata), ALIGNOF (.tbss))
                 0x00000000                        __tls_size_align = DEFINED (__tls_size_align)?__tls_size_align:ALIGN (__tls_size, __tls_align)
                 0x00000008                        __arm32_tls_tcb_offset = DEFINED (__arm32_tls_tcb_offset)?__arm32_tls_tcb_offset:MAX (0x8, __tls_align)
                 0x00000000                        __tdata_size = DEFINED (__tdata_size)?__tdata_size:SIZEOF (.tdata)
-                0x10007f90                        __tdata_source = DEFINED (__tdata_source)?__tdata_source:LOADADDR (.tdata)
+                0x10007f88                        __tdata_source = DEFINED (__tdata_source)?__tdata_source:LOADADDR (.tdata)
                 0x00000000                        __tbss_size = DEFINED (__tbss_size)?__tbss_size:SIZEOF (.tbss)
                 0x00000000                        __tbss_offset = DEFINED (__tbss_offset)?__tbss_offset:(ADDR (.tbss) - __tls_start)
                 0x00000001                        __tlsX_align = DEFINED (__tlsX_align)?__tlsX_align:(SIZEOF (.tlsX_not_needed_marker) > 0x0)?0x4:__tls_align
                 0x00000000                        __tlsX_size_align = DEFINED (__tlsX_size_align)?__tlsX_size_align:(SIZEOF (.tlsX_not_needed_marker) > 0x0)?0x0:__tls_size_align
 
-.tls0           0x20001f20        0x0 load address 0x10007f90
-                0x20001f20                        . = ALIGN (__tlsX_align)
-                0x20001f20                        PROVIDE (__tls0_base = .)
-                0x20001f20                        . = (. + __tlsX_size_align)
+.tls0           0x20001f18        0x0 load address 0x10007f88
+                0x20001f18                        . = ALIGN (__tlsX_align)
+                0x20001f18                        PROVIDE (__tls0_base = .)
+                0x20001f18                        . = (. + __tlsX_size_align)
 
-.tls1           0x20001f20        0x0 load address 0x10007f90
-                0x20001f20                        . = ALIGN (__tlsX_align)
-                0x20001f20                        PROVIDE (__tls1_base = .)
-                0x20001f20                        . = (. + __tlsX_size_align)
+.tls1           0x20001f18        0x0 load address 0x10007f88
+                0x20001f18                        . = ALIGN (__tlsX_align)
+                0x20001f18                        PROVIDE (__tls1_base = .)
+                0x20001f18                        . = (. + __tlsX_size_align)
 
 .persistent_data
-                0x20001f20        0x0 load address 0x10007f90
-                0x20001f20                        __persistent_data_start__ = .
+                0x20001f18        0x0 load address 0x10007f88
+                0x20001f18                        __persistent_data_start__ = .
  *(.persistent_data*)
-                0x20001f20                        . = ALIGN (0x4)
+                0x20001f18                        . = ALIGN (0x4)
                 [!provide]                        PROVIDE (__persistent_data_end__ = .)
 
 .dummy_pre_heap
-                0x20001f20        0x0 load address 0x10007f90
-                0x20001f20                        . = .
+                0x20001f18        0x0 load address 0x10007f88
+                0x20001f18                        . = .
 
-.heap           0x20001f20      0x800
-                0x20001f20                        __end__ = .
-                0x20001f20                        end = __end__
+.heap           0x20001f18      0x800
+                0x20001f18                        __end__ = .
+                0x20001f18                        end = __end__
  *(.heap*)
- .heap          0x20001f20      0x800 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_crt0/crt0.S.o
+ .heap          0x20001f18      0x800 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_crt0/crt0.S.o
                 0x20080000                        __HeapLimit = DEFINED (HEAP_LIMIT)?HEAP_LIMIT:(ORIGIN (RAM) + LENGTH (RAM))
 
-.scratch_x      0x20080000        0x0 load address 0x10007f90
+.scratch_x      0x20080000        0x0 load address 0x10007f88
                 0x20080000                        __scratch_x_start__ = .
  *(.scratch_x.*)
                 0x20080000                        . = ALIGN (0x4)
                 0x20080000                        __scratch_x_end__ = .
-                0x10007f90                        __scratch_x_source__ = LOADADDR (.scratch_x)
+                0x10007f88                        __scratch_x_source__ = LOADADDR (.scratch_x)
 
-.scratch_y      0x20081000        0x0 load address 0x10007f90
+.scratch_y      0x20081000        0x0 load address 0x10007f88
                 0x20081000                        __scratch_y_start__ = .
  *(.scratch_y.*)
                 0x20081000                        . = ALIGN (0x4)
                 0x20081000                        __scratch_y_end__ = .
-                0x10007f90                        __scratch_y_source__ = LOADADDR (.scratch_y)
+                0x10007f88                        __scratch_y_source__ = LOADADDR (.scratch_y)
 
 .stack1_dummy
  *(.stack1*)
@@ -4098,11 +4097,11 @@ END GROUP
  *(.stack*)
  .stack         0x20081000      0x800 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_crt0/crt0.S.o
 
-.flash_end      0x10007f90       0x14
+.flash_end      0x10007f88       0x14
  *(.embedded_end_block*)
  .embedded_end_block
-                0x10007f90       0x14 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_crt0/crt0.S.o
-                0x10007fa4                        PROVIDE (__flash_binary_end = .)
+                0x10007f88       0x14 CMakeFiles/attitude_trainer.dir/Users/joaquinshava/.pico-sdk/sdk/2.3.1/src/rp2_common/pico_crt0/crt0.S.o
+                0x10007f9c                        PROVIDE (__flash_binary_end = .)
                 0x20080000                        __StackLimit = (ORIGIN (RAM) + LENGTH (RAM))
                 0x20081000                        __StackOneTop = (ORIGIN (SCRATCH_X) + LENGTH (SCRATCH_X))
                 0x20082000                        __StackTop = (ORIGIN (SCRATCH_Y) + LENGTH (SCRATCH_Y))
@@ -4122,8 +4121,8 @@ END GROUP
 OUTPUT(attitude_trainer.elf elf32-littlearm)
 LOAD linker stubs
 
-.rel.dyn        0x10007fa4        0x0
- .rel.iplt      0x10007fa4        0x0 CMakeFiles/attitude_trainer.dir/main.c.o
+.rel.dyn        0x10007f9c        0x0
+ .rel.iplt      0x10007f9c        0x0 CMakeFiles/attitude_trainer.dir/main.c.o
 
 .debug_info     0x00000000    0x361b3
  .debug_info    0x00000000     0x256c CMakeFiles/attitude_trainer.dir/main.c.o

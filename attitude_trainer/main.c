@@ -7,10 +7,10 @@
 #include "pico/stdlib.h"  // Provides GPIO, timing, and sleep functions.
 
 #define BUTTON_GPIO 3         // GP3 is the button input.
-#define LED_GPIO 2            // GP2 drives the external LED.
-#define MPU_SDA_GPIO 4        // GP4 carries I2C serial data.
-#define MPU_SCL_GPIO 5        // GP5 carries I2C serial clock.
-#define MPU_I2C i2c0          // The Pico's first I2C controller is used.
+#define LED_GPIO 4            // GP4 drives the external LED.
+#define MPU_SDA_GPIO 6        // GP6 carries I2C serial data.
+#define MPU_SCL_GPIO 7        // GP7 carries I2C serial clock.
+#define MPU_I2C i2c1          // GP6/GP7 are available on I2C controller 1.
 #define MPU_ADDRESS 0x68      // The MPU-6050 default 7-bit I2C address.
 #define DEBOUNCE_MS 30        // Ignore state changes during a 30 ms debounce window.
 #define HEARTBEAT_MS 1000     // Send one heartbeat each second.
@@ -74,8 +74,8 @@ static int16_t combine_bytes(uint8_t high, uint8_t low) {
 
 static bool mpu_init(void) {
     i2c_init(MPU_I2C, 400 * 1000); // Start I2C at a standard 400 kHz fast mode.
-    gpio_set_function(MPU_SDA_GPIO, GPIO_FUNC_I2C); // Give GP4 the I2C data function.
-    gpio_set_function(MPU_SCL_GPIO, GPIO_FUNC_I2C); // Give GP5 the I2C clock function.
+    gpio_set_function(MPU_SDA_GPIO, GPIO_FUNC_I2C); // Give GP6 the I2C data function.
+    gpio_set_function(MPU_SCL_GPIO, GPIO_FUNC_I2C); // Give GP7 the I2C clock function.
     gpio_pull_up(MPU_SDA_GPIO); // Enable the Pico-side SDA pull-up.
     gpio_pull_up(MPU_SCL_GPIO); // Enable the Pico-side SCL pull-up.
 
@@ -138,8 +138,8 @@ int main(void) {
     gpio_set_dir(BUTTON_GPIO, GPIO_IN); // Configure GP3 as an input.
     gpio_pull_up(BUTTON_GPIO); // Pressing the switch connects GP3 to ground.
 
-    gpio_init(LED_GPIO); // Reserve GP2 for software use.
-    gpio_set_dir(LED_GPIO, GPIO_OUT); // Configure GP2 as an output.
+    gpio_init(LED_GPIO); // Reserve GP4 for software use.
+    gpio_set_dir(LED_GPIO, GPIO_OUT); // Configure GP4 as an output.
     gpio_put(LED_GPIO, false); // Start with the LED off.
 
     last_button_state = gpio_get(BUTTON_GPIO); // Establish the released initial state.
