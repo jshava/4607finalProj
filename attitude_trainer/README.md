@@ -59,3 +59,22 @@ connected:
 ```text
 sequence,time_ms,roll_deg,pitch_deg,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,status
 ```
+
+## Plot the recorded data
+
+Install both ground-station dependencies:
+
+```sh
+python3 -m pip install -r attitude_trainer/requirements.txt
+```
+
+After the ground station has created `attitude.csv`, open a second terminal and
+plot the saved measurements:
+
+```sh
+python3 attitude_trainer/plot_ground_station.py attitude.csv
+```
+
+The plot window shows roll and pitch, angular velocity, and acceleration. Before
+the MPU-6050 is connected, these attitude and sensor values remain zero rather
+than representing real measurements.
