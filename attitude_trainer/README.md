@@ -8,11 +8,17 @@ Unplug the Pico before wiring.
 |---|---|
 | GP3 | One side of the pushbutton |
 | GND | Opposite switched side of the pushbutton |
-| GP4 | 330 Ω resistor, then LED anode |
+| GP2 | 330 Ω resistor, then LED anode |
 | GND | LED cathode |
+| GP4 | MPU-6050 SDA |
+| GP5 | MPU-6050 SCL |
+| 3V3 | MPU-6050 VCC |
+| GND | MPU-6050 GND |
 
 The Pico enables its internal pull-up on GP3. A four-leg pushbutton should bridge
-the breadboard center gap. GP4 drives the external LED.
+the breadboard center gap. GP2 drives the external LED. GP4 and GP5 are the I2C
+bus for the MPU-6050. The sensor's AD0 pin should remain disconnected or ground it
+for the default I2C address of 0x68.
 
 ## Build
 
@@ -47,9 +53,9 @@ Press the button. The LED should toggle and the terminal/CSV logger should show
 `BUTTON_PRESSED,1`. While running, the firmware also prints `HEARTBEAT,<time_ms>`
 once per second.
 
-The receiver initially generates simulated roll and pitch values and writes
-`attitude.csv` with:
+The receiver writes `attitude.csv` with real MPU-6050 values when the sensor is
+connected:
 
 ```text
-sequence,time_ms,roll_deg,pitch_deg,status
+sequence,time_ms,roll_deg,pitch_deg,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,status
 ```
