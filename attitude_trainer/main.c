@@ -5,16 +5,28 @@
 
 #include "hardware/i2c.h" // Gives the Pico functions for I2C communication.
 #include "pico/stdlib.h"  // Provides GPIO, timing, and sleep functions.
+#include "pico/stdio_usb.h" // Lets the USB activity LED reflect a connected host.
 
-#define BUTTON_GPIO 3         // GP3 is the button input.
-#define LED_GPIO 4            // GP4 drives the external LED.
+#define CALIBRATE_BUTTON_GPIO 3 // GP3 sets the current orientation as the reference.
+#define STATUS_LED_GPIO 4       // GP4 indicates that live USB sensor data is flowing.
+#define RESET_LED_GPIO 5        // GP5 is on for one second after startup/reset.
 #define MPU_SDA_GPIO 6        // GP6 carries I2C serial data.
 #define MPU_SCL_GPIO 7        // GP7 carries I2C serial clock.
 #define MPU_I2C i2c1          // GP6/GP7 are available on I2C controller 1.
 #define MPU_ADDRESS 0x68      // The MPU-6050 default 7-bit I2C address.
+#define RECORD_BUTTON_GPIO 14 // GP14 toggles the recording marker in the CSV.
+#define LCD_RS_GPIO 8         // LCD register-select pin.
+#define LCD_ENABLE_GPIO 9     // LCD enable/strobe pin.
+#define LCD_D4_GPIO 10        // LCD data bit 4; the module runs in 4-bit mode.
+#define LCD_D5_GPIO 11        // LCD data bit 5.
+#define LCD_D6_GPIO 12        // LCD data bit 6.
+#define LCD_D7_GPIO 13        // LCD data bit 7.
 #define DEBOUNCE_MS 30        // Ignore state changes during a 30 ms debounce window.
 #define HEARTBEAT_MS 1000     // Send one heartbeat each second.
 #define ATTITUDE_MS 50        // Target an attitude update every 50 ms.
+#define RESET_LED_MS 1000     // Keep the reset indicator on for one second.
+#define STATUS_BLINK_MS 500   // Blink the data-status LED at a visible rate.
+#define LCD_UPDATE_MS 200     // Refresh the LCD five times per second.
 
 #define MPU_PWR_MGMT_1 0x6B       // Register that wakes the sensor from sleep.
 #define MPU_CONFIG 0x1A           // Register that configures sensor filtering.
@@ -24,28 +36,138 @@
 #define MPU_ACCEL_LSB_PER_G 16384.0f // Conversion factor for acceleration at +/-2g.
 #define MPU_GYRO_LSB_PER_DPS 131.0f  // Conversion factor for gyro at +/-250 dps.
 
-static uint32_t debounce_deadline_ms; // Time when button debounce becomes stable.
-static bool last_button_state;        // Last sampled electrical button state.
-static bool led_state;                // Current software state of the LED.
-static bool mpu_ready;                // Tracks whether the sensor initialized.
-static float roll_deg;                // Filtered roll angle in degrees.
-static float pitch_deg;               // Filtered pitch angle in degrees.
+typedef struct {
+    uint gpio;
+    bool stable_high;
+    bool candidate_high;
+    uint32_t candidate_since_ms;
+} DebouncedButton;
 
-static bool button_pressed(void) {
-    bool released = gpio_get(BUTTON_GPIO);
-    uint32_t now_ms = to_ms_since_boot(get_absolute_time());
+static bool mpu_ready;             // Tracks whether the sensor initialized.
+static bool recording;             // Marks which samples belong to the flight segment.
+static bool have_sensor_sample;    // Prevents calibration before the first valid reading.
+static float roll_deg;             // Filtered roll angle before reference subtraction.
+static float pitch_deg;            // Filtered pitch angle before reference subtraction.
+static float roll_reference_deg;   // Roll value captured when the user calibrates.
+static float pitch_reference_deg;  // Pitch value captured when the user calibrates.
 
-    // A released button reads HIGH because GP3 uses the Pico's internal pull-up.
-    if (released != last_button_state) {
-        debounce_deadline_ms = now_ms + DEBOUNCE_MS;
-        last_button_state = released;
-    }
+static void button_init(DebouncedButton *button, uint gpio, uint32_t now_ms) {
+    button->gpio = gpio;
+    gpio_init(gpio);
+    gpio_set_dir(gpio, GPIO_IN);
+    gpio_pull_up(gpio);
 
-    if ((int32_t)(now_ms - debounce_deadline_ms) < 0) {
+    // The internal pull-up makes an unpressed button read HIGH.
+    button->stable_high = gpio_get(gpio);
+    button->candidate_high = button->stable_high;
+    button->candidate_since_ms = now_ms;
+}
+
+static bool button_pressed_event(DebouncedButton *button, uint32_t now_ms) {
+    bool raw_high = gpio_get(button->gpio);
+
+    // Start a new debounce interval whenever the raw electrical state changes.
+    if (raw_high != button->candidate_high) {
+        button->candidate_high = raw_high;
+        button->candidate_since_ms = now_ms;
         return false;
     }
 
-    return !released;
+    // Accept the new state only after it has stayed unchanged for the full interval.
+    if (raw_high != button->stable_high &&
+        now_ms - button->candidate_since_ms >= DEBOUNCE_MS) {
+        button->stable_high = raw_high;
+        return !raw_high; // A stable LOW transition means the button was pressed.
+    }
+
+    return false;
+}
+
+static void lcd_write_nibble(uint8_t nibble) {
+    gpio_put(LCD_D4_GPIO, (nibble >> 0) & 1u);
+    gpio_put(LCD_D5_GPIO, (nibble >> 1) & 1u);
+    gpio_put(LCD_D6_GPIO, (nibble >> 2) & 1u);
+    gpio_put(LCD_D7_GPIO, (nibble >> 3) & 1u);
+
+    gpio_put(LCD_ENABLE_GPIO, true);
+    sleep_us(1);
+    gpio_put(LCD_ENABLE_GPIO, false);
+    sleep_us(50);
+}
+
+static void lcd_send(uint8_t value, bool data) {
+    gpio_put(LCD_RS_GPIO, data);
+    lcd_write_nibble(value >> 4);
+    lcd_write_nibble(value & 0x0f);
+}
+
+static void lcd_command(uint8_t command) {
+    lcd_send(command, false);
+    if (command == 0x01 || command == 0x02) {
+        sleep_ms(2); // Clear and home take longer than ordinary LCD commands.
+    }
+}
+
+static void lcd_write_line(uint8_t row, const char *text) {
+    lcd_command(row == 0 ? 0x80 : 0xc0);
+    for (size_t column = 0; column < 16; ++column) {
+        char character = text[column];
+        lcd_send((uint8_t)(character == '\0' ? ' ' : character), true);
+        if (character == '\0') {
+            for (++column; column < 16; ++column) {
+                lcd_send(' ', true);
+            }
+            break;
+        }
+    }
+}
+
+static void lcd_init(void) {
+    const uint lcd_pins[] = {
+        LCD_RS_GPIO, LCD_ENABLE_GPIO, LCD_D4_GPIO, LCD_D5_GPIO,
+        LCD_D6_GPIO, LCD_D7_GPIO
+    };
+    for (size_t i = 0; i < sizeof(lcd_pins) / sizeof(lcd_pins[0]); ++i) {
+        gpio_init(lcd_pins[i]);
+        gpio_set_dir(lcd_pins[i], GPIO_OUT);
+        gpio_put(lcd_pins[i], false);
+    }
+
+    sleep_ms(50); // Wait for the LCD controller after power becomes stable.
+
+    // The controller powers up in 8-bit mode; this sequence switches it to 4-bit.
+    gpio_put(LCD_RS_GPIO, false);
+    lcd_write_nibble(0x03);
+    sleep_ms(5);
+    lcd_write_nibble(0x03);
+    sleep_us(150);
+    lcd_write_nibble(0x03);
+    sleep_us(150);
+    lcd_write_nibble(0x02);
+
+    lcd_command(0x28); // Four data bits, two display lines, 5x8 character cells.
+    lcd_command(0x08); // Turn the display off while clearing it.
+    lcd_command(0x01);
+    lcd_command(0x06); // Move the cursor after each written character.
+    lcd_command(0x0c); // Display on, cursor and blinking cursor off.
+}
+
+static void lcd_show_status(float displayed_roll, float displayed_pitch) {
+    char first_line[17];
+    char second_line[17];
+
+    if (mpu_ready && have_sensor_sample) {
+        snprintf(first_line, sizeof(first_line), "R%+5.1f P%+5.1f",
+                 displayed_roll, displayed_pitch);
+        snprintf(second_line, sizeof(second_line), "REC:%s MPU:OK",
+                 recording ? "ON" : "OFF");
+    } else {
+        snprintf(first_line, sizeof(first_line), "Waiting for MPU");
+        snprintf(second_line, sizeof(second_line), "Check SDA/SCL");
+    }
+
+    lcd_write_line(0, first_line);
+    lcd_write_line(1, second_line);
 }
 
 static bool mpu_write_byte(uint8_t register_address, uint8_t value) {
@@ -134,32 +256,49 @@ static bool mpu_read(float *ax_g, float *ay_g, float *az_g,
 int main(void) {
     stdio_init_all(); // Enable USB serial output for the laptop.
 
-    gpio_init(BUTTON_GPIO); // Reserve GP3 for software use.
-    gpio_set_dir(BUTTON_GPIO, GPIO_IN); // Configure GP3 as an input.
-    gpio_pull_up(BUTTON_GPIO); // Pressing the switch connects GP3 to ground.
+    uint32_t boot_ms = to_ms_since_boot(get_absolute_time());
+    DebouncedButton calibrate_button;
+    DebouncedButton record_button;
+    button_init(&calibrate_button, CALIBRATE_BUTTON_GPIO, boot_ms);
+    button_init(&record_button, RECORD_BUTTON_GPIO, boot_ms);
 
-    gpio_init(LED_GPIO); // Reserve GP4 for software use.
-    gpio_set_dir(LED_GPIO, GPIO_OUT); // Configure GP4 as an output.
-    gpio_put(LED_GPIO, false); // Start with the LED off.
+    gpio_init(STATUS_LED_GPIO);
+    gpio_set_dir(STATUS_LED_GPIO, GPIO_OUT);
+    gpio_put(STATUS_LED_GPIO, false);
 
-    last_button_state = gpio_get(BUTTON_GPIO); // Establish the released initial state.
+    gpio_init(RESET_LED_GPIO);
+    gpio_set_dir(RESET_LED_GPIO, GPIO_OUT);
+    gpio_put(RESET_LED_GPIO, true); // Briefly show that the Pico has just restarted.
+
+    lcd_init(); // Initialize the 3.3 V character display in 4-bit mode.
     mpu_ready = mpu_init(); // Detect and configure the I2C sensor if present.
 
-    uint32_t last_heartbeat_ms = to_ms_since_boot(get_absolute_time());
-    uint32_t last_attitude_ms = to_ms_since_boot(get_absolute_time());
+    uint32_t last_heartbeat_ms = boot_ms;
+    uint32_t last_attitude_ms = boot_ms;
+    uint32_t last_lcd_ms = 0;
+    uint32_t last_transfer_ms = 0;
+    uint32_t last_status_blink_ms = boot_ms;
+    bool reset_led_on = true;
+    bool status_led_on = false;
 
     while (true) {
-        static bool button_was_pressed = false;
-        bool button_is_pressed = button_pressed();
-
-        if (button_is_pressed && !button_was_pressed) {
-            led_state = !led_state;
-            gpio_put(LED_GPIO, led_state);
-            printf("BUTTON_PRESSED,1\n");
-        }
-        button_was_pressed = button_is_pressed;
-
         uint32_t now_ms = to_ms_since_boot(get_absolute_time());
+
+        if (button_pressed_event(&calibrate_button, now_ms)) {
+            if (have_sensor_sample) {
+                roll_reference_deg = roll_deg;
+                pitch_reference_deg = pitch_deg;
+                printf("CALIBRATED,1\n");
+            } else {
+                printf("CALIBRATION_ERROR,NO_SENSOR_SAMPLE\n");
+            }
+        }
+
+        if (button_pressed_event(&record_button, now_ms)) {
+            recording = !recording;
+            printf("RECORDING,%s\n", recording ? "ON" : "OFF");
+        }
+
         if (now_ms - last_heartbeat_ms >= HEARTBEAT_MS) {
             last_heartbeat_ms = now_ms;
             printf("HEARTBEAT,%lu\n", (unsigned long)now_ms);
@@ -167,7 +306,7 @@ int main(void) {
 
         // Only perform attitude work after the sensor has initialized successfully.
         if (mpu_ready && now_ms - last_attitude_ms >= ATTITUDE_MS) {
-            float elapsed_s = (float)(now_ms - last_attitude_ms) / 1000.0f; // Convert interval to seconds.
+            float elapsed_s = (float)(now_ms - last_attitude_ms) / 1000.0f;
             last_attitude_ms = now_ms; // Reset the attitude timer.
 
             float ax_g, ay_g, az_g, gx_dps, gy_dps, gz_dps;
@@ -186,12 +325,42 @@ int main(void) {
                 pitch_deg = 0.98f * (pitch_deg + gy_dps * elapsed_s)
                             + 0.02f * accel_pitch;
 
+                have_sensor_sample = true;
+                float displayed_roll = roll_deg - roll_reference_deg;
+                float displayed_pitch = pitch_deg - pitch_reference_deg;
+
                 printf("ATTITUDE,%.2f,%.2f,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f\n",
-                       roll_deg, pitch_deg, ax_g, ay_g, az_g,
+                       displayed_roll, displayed_pitch, ax_g, ay_g, az_g,
                        gx_dps, gy_dps, gz_dps);
+                last_transfer_ms = now_ms;
             } else {
                 printf("MPU_ERROR,READ_FAILED\n");
             }
+        }
+
+        // This LED is a USB-data indicator for now, not a Wi-Fi indicator.
+        // It blinks only while the host is connected and fresh MPU data are arriving.
+        if (stdio_usb_connected() && have_sensor_sample &&
+            now_ms - last_transfer_ms < 1000) {
+            if (now_ms - last_status_blink_ms >= STATUS_BLINK_MS) {
+                last_status_blink_ms = now_ms;
+                status_led_on = !status_led_on;
+                gpio_put(STATUS_LED_GPIO, status_led_on);
+            }
+        } else {
+            status_led_on = false;
+            gpio_put(STATUS_LED_GPIO, false);
+        }
+
+        if (reset_led_on && now_ms - boot_ms >= RESET_LED_MS) {
+            reset_led_on = false;
+            gpio_put(RESET_LED_GPIO, false);
+        }
+
+        if (now_ms - last_lcd_ms >= LCD_UPDATE_MS) {
+            last_lcd_ms = now_ms;
+            lcd_show_status(roll_deg - roll_reference_deg,
+                            pitch_deg - pitch_reference_deg);
         }
 
         sleep_ms(5);
