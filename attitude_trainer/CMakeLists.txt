@@ -26,11 +26,17 @@ pico_sdk_init() # Initialize Pico SDK build settings and libraries.
 
 add_executable(attitude_trainer # Create the firmware executable.
     main.c # Build the project from this application source.
+    wifi_module.c # Keep Wi-Fi access-point and telemetry logic separate.
+)
+
+target_include_directories(attitude_trainer PRIVATE
+    ${CMAKE_CURRENT_LIST_DIR} # Supplies the lwIP configuration to SDK sources.
 )
 
 target_link_libraries(attitude_trainer # Attach the libraries used by main.c.
     pico_stdlib # Provides GPIO, timing, sleep, and USB stdio.
     hardware_i2c # Provides the I2C register-reading functions.
+    pico_cyw43_arch_lwip_poll # Provides Pico W Wi-Fi and polled lwIP networking.
 )
 
 pico_enable_stdio_usb(attitude_trainer 1) # Send serial text over USB CDC.

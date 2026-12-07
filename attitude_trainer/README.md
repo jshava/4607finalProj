@@ -38,10 +38,8 @@ breadboard center gap. For a separate physical reset button, connect a normally
 open button between the Pico's RUN pin and GND; this resets the Pico directly
 and does not use a GPIO.
 
-GP4 is currently a USB-data indicator: it blinks while the laptop is connected
-and fresh MPU readings are being sent. Wi-Fi telemetry is not implemented yet,
-so this LED does not indicate Wi-Fi activity. GP5 lights for about one second
-after power-up or reset.
+GP4 blinks while a laptop is connected over USB or Wi-Fi and fresh MPU readings
+are being sent. GP5 lights for about one second after power-up or reset.
 
 ## Build
 
@@ -58,7 +56,7 @@ cmake --build build-attitude-trainer
 Copy `build-attitude-trainer/attitude_trainer.uf2` to the Pico while it is in
 BOOTSEL mode.
 
-## Serial test
+## Ground-station test
 
 Install the Python dependencies once:
 
@@ -66,7 +64,7 @@ Install the Python dependencies once:
 python3 -m pip install -r attitude_trainer/requirements.txt
 ```
 
-For a demo, connect and power the Pico, then double-click `Launch Ground
+For USB, connect and power the Pico, then double-click `Launch Ground
 Station.command` in the repository folder. It finds the Pico, opens a live
 20-second rolling plot, and saves the full session to a timestamped CSV in the
 repository folder. Stop VS Code's Serial Monitor first if it is connected to
@@ -83,6 +81,27 @@ To use a 30-second window or choose a CSV name:
 ```sh
 python3 attitude_trainer/ground_station.py /dev/cu.usbmodem1234 115200 flight_session.csv 30
 ```
+
+### Wi-Fi demo
+
+The Pico 2 W starts an open, local access point named `AttitudeTrainer` and a
+TCP telemetry server at `192.168.4.1:4242`. The access point does not provide
+internet access; use it only for this local demo. Connect the laptop to
+`AttitudeTrainer`, then run:
+
+```sh
+python3 attitude_trainer/ground_station.py --wifi
+```
+
+The Wi-Fi receiver also opens the live plot and saves the full session to a
+timestamped CSV. To override the defaults:
+
+```sh
+python3 attitude_trainer/ground_station.py --wifi 192.168.4.1 4242 flight_session.csv 30
+```
+
+The USB receiver remains available as a fallback. The access-point and TCP
+implementation is isolated in `wifi_module.c` and `wifi_module.h`.
 
 With the MPU connected, press GP3 to capture the current roll/pitch as the
 zero-reference orientation; keep the model still while doing this. Press GP14

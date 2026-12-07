@@ -1,11 +1,13 @@
 #include <stdbool.h> // Provides bool, true, and false.
 #include <stdint.h>  // Provides fixed-width integer types.
 #include <stdio.h>   // Provides printf for USB serial messages.
+#include <stdarg.h>  // Provides variable-argument handling for telemetry messages.
 #include <math.h>    // Provides angle and square-root calculations.
 
 #include "hardware/i2c.h" // Gives the Pico functions for I2C communication.
 #include "pico/stdlib.h"  // Provides GPIO, timing, and sleep functions.
 #include "pico/stdio_usb.h" // Lets the USB activity LED reflect a connected host.
+#include "wifi_module.h" // Provides the local Wi-Fi access point and telemetry TCP link.
 
 #define CALIBRATE_BUTTON_GPIO 3 // GP3 sets the current orientation as the reference.
 #define STATUS_LED_GPIO 4       // GP4 indicates that live USB sensor data is flowing.
@@ -50,6 +52,22 @@ static float roll_deg;             // Filtered roll angle before reference subtr
 static float pitch_deg;            // Filtered pitch angle before reference subtraction.
 static float roll_reference_deg;   // Roll value captured when the user calibrates.
 static float pitch_reference_deg;  // Pitch value captured when the user calibrates.
+
+static bool reportf(const char *format, ...) {
+    char message[160];
+    va_list arguments;
+    va_start(arguments, format);
+    int length = vsnprintf(message, sizeof(message), format, arguments);
+    va_end(arguments);
+
+    if (length < 0 || (size_t)length >= sizeof(message)) {
+        printf("TELEMETRY_ERROR,LINE_FORMAT_FAILED\n");
+        return false;
+    }
+
+    printf("%s", message);
+    return wifi_module_send_line(message);
+}
 
 static void button_init(DebouncedButton *button, uint gpio, uint32_t now_ms) {
     button->gpio = gpio;
@@ -207,19 +225,19 @@ static bool mpu_init(void) {
     // Stop initialization if the register cannot be read or is not an MPU-6050.
     if (!mpu_read_bytes(MPU_WHO_AM_I, &who_am_i, 1) ||
         (who_am_i != 0x68 && who_am_i != 0x70)) {
-        printf("MPU_ERROR,NOT_FOUND\n");
+        reportf("MPU_ERROR,NOT_FOUND\n");
         return false;
     }
 
     // A zero in power-management wakes the sensor; 0x03 enables a modest noise filter.
     if (!mpu_write_byte(MPU_PWR_MGMT_1, 0x00) ||
         !mpu_write_byte(MPU_CONFIG, 0x03)) {
-        printf("MPU_ERROR,INIT_FAILED\n");
+        reportf("MPU_ERROR,INIT_FAILED\n");
         return false;
     }
 
     sleep_ms(100); // Give the sensor time to settle after configuration.
-    printf("MPU_READY,address=0x68\n"); // Report success to the serial ground station.
+    reportf("MPU_READY,address=0x68\n"); // Report success to connected telemetry clients.
     return true; // Let the main loop begin sensor updates.
 }
 
@@ -256,6 +274,7 @@ static bool mpu_read(float *ax_g, float *ay_g, float *az_g,
 int main(void) {
     // Minor update.
     stdio_init_all(); // Enable USB serial output for the laptop.
+    wifi_module_init(); // Start the standalone Wi-Fi network and telemetry server.
 
     uint32_t boot_ms = to_ms_since_boot(get_absolute_time());
     DebouncedButton calibrate_button;
@@ -289,21 +308,23 @@ int main(void) {
             if (have_sensor_sample) {
                 roll_reference_deg = roll_deg;
                 pitch_reference_deg = pitch_deg;
-                printf("CALIBRATED,1\n");
+                reportf("CALIBRATED,1\n");
             } else {
-                printf("CALIBRATION_ERROR,NO_SENSOR_SAMPLE\n");
+                reportf("CALIBRATION_ERROR,NO_SENSOR_SAMPLE\n");
             }
         }
 
         if (button_pressed_event(&record_button, now_ms)) {
             recording = !recording;
-            printf("RECORDING,%s\n", recording ? "ON" : "OFF");
+            reportf("RECORDING,%s\n", recording ? "ON" : "OFF");
         }
 
         if (now_ms - last_heartbeat_ms >= HEARTBEAT_MS) {
             last_heartbeat_ms = now_ms;
-            printf("HEARTBEAT,%lu\n", (unsigned long)now_ms);
+            reportf("HEARTBEAT,%lu\n", (unsigned long)now_ms);
         }
+
+        wifi_module_poll();
 
         // Only perform attitude work after the sensor has initialized successfully.
         if (mpu_ready && now_ms - last_attitude_ms >= ATTITUDE_MS) {
@@ -330,18 +351,21 @@ int main(void) {
                 float displayed_roll = roll_deg - roll_reference_deg;
                 float displayed_pitch = pitch_deg - pitch_reference_deg;
 
-                printf("ATTITUDE,%.2f,%.2f,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f\n",
-                       displayed_roll, displayed_pitch, ax_g, ay_g, az_g,
-                       gx_dps, gy_dps, gz_dps);
-                last_transfer_ms = now_ms;
+                bool wifi_sent = reportf(
+                    "ATTITUDE,%.2f,%.2f,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f\n",
+                    displayed_roll, displayed_pitch, ax_g, ay_g, az_g,
+                    gx_dps, gy_dps, gz_dps);
+                if (wifi_sent || stdio_usb_connected()) {
+                    last_transfer_ms = now_ms;
+                }
             } else {
-                printf("MPU_ERROR,READ_FAILED\n");
+                reportf("MPU_ERROR,READ_FAILED\n");
             }
         }
 
-        // This LED is a USB-data indicator for now, not a Wi-Fi indicator.
-        // It blinks only while the host is connected and fresh MPU data are arriving.
-        if (stdio_usb_connected() && have_sensor_sample &&
+        // Blink only when a host is connected and fresh sensor data are being transferred.
+        if ((stdio_usb_connected() || wifi_module_client_connected()) &&
+            have_sensor_sample &&
             now_ms - last_transfer_ms < 1000) {
             if (now_ms - last_status_blink_ms >= STATUS_BLINK_MS) {
                 last_status_blink_ms = now_ms;

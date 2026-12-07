@@ -3,10 +3,14 @@
 # Standard-library modules handle CSV files, command-line options, timing, and
 # the rolling buffers used to keep only recent samples in the live plots.
 import csv
+import select
+import socket
 import sys
 import time
+from contextlib import contextmanager
 from collections import deque
 from datetime import datetime
+from typing import Callable, ContextManager, Iterator
 
 # pyserial reads the Pico's USB serial stream. Keep the error explicit so a
 # missing install is not mistaken for a disconnected or broken Pico.
@@ -83,7 +87,63 @@ def find_pico_port() -> str:
     )
 
 
-def run(port: str, baud: int, output: str, window_seconds: float) -> None:
+class SocketLineReader:
+    """Turn a non-blocking TCP byte stream into newline-terminated messages."""
+
+    def __init__(self, connection: socket.socket) -> None:
+        self.connection = connection
+        self.buffer = bytearray()
+
+    def readline(self) -> bytes:
+        while True:
+            newline = self.buffer.find(b"\n")
+            if newline >= 0:
+                if newline > 1024:
+                    raise ValueError("Wi-Fi telemetry line exceeded 1024 bytes")
+                line = bytes(self.buffer[:newline + 1])
+                del self.buffer[:newline + 1]
+                return line
+            if len(self.buffer) > 1024:
+                raise ValueError("Wi-Fi telemetry line exceeded 1024 bytes")
+
+            readable, _, _ = select.select([self.connection], [], [], 0.1)
+            if not readable:
+                return b""
+
+            data = self.connection.recv(4096)
+            if not data:
+                raise ConnectionError("Pico closed the Wi-Fi telemetry connection")
+            self.buffer.extend(data)
+
+
+@contextmanager
+def serial_reader(port: str, baud: int) -> Iterator[Callable[[], bytes]]:
+    """Open the existing USB serial source and expose its line reader."""
+    with serial.Serial(port, baud, timeout=0.1) as pico:
+        yield pico.readline
+
+
+@contextmanager
+def wifi_reader(host: str, port: int) -> Iterator[Callable[[], bytes]]:
+    """Connect to the Pico access point's TCP telemetry stream."""
+    try:
+        connection = socket.create_connection((host, port), timeout=10)
+    except OSError as error:
+        raise SystemExit(
+            f"Unable to connect to Pico Wi-Fi telemetry at {host}:{port}: {error}"
+        ) from error
+
+    with connection:
+        connection.setblocking(False)
+        yield SocketLineReader(connection).readline
+
+
+def run(
+    reader_context: ContextManager[Callable[[], bytes]],
+    source_description: str,
+    output: str,
+    window_seconds: float,
+) -> None:
     """Receive Pico telemetry, continuously log it, and draw a rolling plot."""
     sequence = 0
     start = time.monotonic()  # Monotonic time avoids wall-clock jumps in elapsed time.
@@ -142,10 +202,10 @@ def run(port: str, baud: int, output: str, window_seconds: float) -> None:
     # The serial timeout lets the loop regain control regularly to update the
     # plot even when the Pico has not sent a complete line yet. The context
     # managers close the serial port and CSV cleanly when the window is closed.
-    with serial.Serial(port, baud, timeout=0.1) as pico, open(output, "w", newline="") as csv_file:
+    with reader_context as read_line, open(output, "w", newline="") as csv_file:
         writer = csv.writer(csv_file)
         writer.writerow(CSV_HEADER)  # Write the column names once, before samples.
-        print(f"Reading {port} at {baud} baud")
+        print(f"Reading {source_description}")
         print(f"Live plot window: {window_seconds:g} seconds")
         print(f"Full session CSV: {output}")
 
@@ -154,7 +214,7 @@ def run(port: str, baud: int, output: str, window_seconds: float) -> None:
         while plt.get_fignums():
             elapsed_s = time.monotonic() - start
             elapsed_ms = int(elapsed_s * 1000)
-            raw = pico.readline()
+            raw = read_line()
 
             if raw:
                 # Replace invalid UTF-8 rather than letting one malformed line
@@ -272,24 +332,44 @@ def run(port: str, baud: int, output: str, window_seconds: float) -> None:
 
 
 def main() -> None:
-    """Read optional CLI settings, apply defaults, and start the receiver."""
+    """Select USB serial or Wi-Fi telemetry, then start the receiver."""
     args = sys.argv[1:]
 
-    # Usage: ground_station.py [PORT] [BAUD] [CSV_PATH] [WINDOW_SECONDS].
-    # With no PORT, use USB identification to find exactly one connected Pico.
-    port = args[0] if args else find_pico_port()
-    baud = int(args[1]) if len(args) > 1 else 115200
-
-    # Timestamped names prevent a later demo from overwriting an earlier flight log.
-    output = args[2] if len(args) > 2 else (
-        f"attitude_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
-    )
-    window_seconds = float(args[3]) if len(args) > 3 else 20.0
+    if args and args[0] == "--wifi":
+        wifi_args = args[1:]
+        if len(wifi_args) > 4:
+            raise SystemExit(
+                "Usage: ground_station.py --wifi [HOST] [PORT] [CSV_PATH] "
+                "[WINDOW_SECONDS]"
+            )
+        host = wifi_args[0] if wifi_args else "192.168.4.1"
+        port = int(wifi_args[1]) if len(wifi_args) > 1 else 4242
+        output = wifi_args[2] if len(wifi_args) > 2 else (
+            f"attitude_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+        )
+        window_seconds = float(wifi_args[3]) if len(wifi_args) > 3 else 20.0
+        reader_context = wifi_reader(host, port)
+        source_description = f"Wi-Fi {host}:{port}"
+    else:
+        # Usage: ground_station.py [PORT] [BAUD] [CSV_PATH] [WINDOW_SECONDS].
+        # With no PORT, use USB identification to find exactly one connected Pico.
+        if len(args) > 4:
+            raise SystemExit(
+                "Usage: ground_station.py [PORT] [BAUD] [CSV_PATH] [WINDOW_SECONDS]"
+            )
+        port = args[0] if args else find_pico_port()
+        baud = int(args[1]) if len(args) > 1 else 115200
+        output = args[2] if len(args) > 2 else (
+            f"attitude_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+        )
+        window_seconds = float(args[3]) if len(args) > 3 else 20.0
+        reader_context = serial_reader(port, baud)
+        source_description = f"USB serial {port} at {baud} baud"
 
     # A non-positive or tiny window is not useful for a scrolling plot.
     if window_seconds < 1:
         raise SystemExit("WINDOW_SECONDS must be at least 1")
-    run(port, baud, output, window_seconds)
+    run(reader_context, source_description, output, window_seconds)
 
 
 if __name__ == "__main__":

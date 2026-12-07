@@ -1,0 +1,131 @@
+#include "wifi_module.h"
+
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "pico/cyw43_arch.h"
+#include "lwip/pbuf.h"
+#include "lwip/tcp.h"
+
+static struct tcp_pcb *tcp_client;
+static bool cyw43_initialized;
+
+static void tcp_client_error(void *argument, err_t error) {
+    (void)argument;
+    (void)error;
+    tcp_client = NULL;
+}
+
+static err_t tcp_client_receive(void *argument, struct tcp_pcb *connection,
+                                struct pbuf *packet, err_t error) {
+    (void)argument;
+
+    if (packet == NULL) {
+        tcp_client = NULL;
+        err_t close_error = tcp_close(connection);
+        if (close_error != ERR_OK) {
+            tcp_abort(connection);
+            return ERR_ABRT;
+        }
+        return ERR_OK;
+    }
+
+    if (error != ERR_OK) {
+        pbuf_free(packet);
+        return error;
+    }
+
+    tcp_recved(connection, packet->tot_len);
+    pbuf_free(packet);
+    return ERR_OK;
+}
+
+static err_t tcp_client_connected(void *argument, struct tcp_pcb *connection,
+                                  err_t error) {
+    (void)argument;
+
+    if (error != ERR_OK || connection == NULL) {
+        return ERR_VAL;
+    }
+
+    if (tcp_client != NULL) {
+        tcp_abort(connection);
+        return ERR_ABRT;
+    }
+
+    tcp_client = connection;
+    tcp_arg(connection, NULL);
+    tcp_recv(connection, tcp_client_receive);
+    tcp_err(connection, tcp_client_error);
+    printf("WIFI_CLIENT_CONNECTED\n");
+    return ERR_OK;
+}
+
+bool wifi_module_init(void) {
+    if (cyw43_arch_init() != 0) {
+        printf("WIFI_ERROR,INIT_FAILED\n");
+        return false;
+    }
+    cyw43_initialized = true;
+
+    // The local demo network is open; it carries telemetry only and has no internet access.
+    cyw43_arch_enable_ap_mode(WIFI_AP_SSID, NULL, CYW43_AUTH_OPEN);
+
+    struct tcp_pcb *listener = tcp_new_ip_type(IPADDR_TYPE_V4);
+    if (listener == NULL) {
+        printf("WIFI_ERROR,TCP_ALLOC_FAILED\n");
+        return false;
+    }
+
+    err_t error = tcp_bind(listener, IP_ADDR_ANY, WIFI_TELEMETRY_PORT);
+    if (error != ERR_OK) {
+        tcp_close(listener);
+        printf("WIFI_ERROR,TCP_BIND_FAILED,%d\n", error);
+        return false;
+    }
+
+    err_t listen_error;
+    struct tcp_pcb *listening = tcp_listen_with_backlog_and_err(
+        listener, 1, &listen_error);
+    if (listening == NULL) {
+        tcp_close(listener);
+        printf("WIFI_ERROR,TCP_LISTEN_FAILED,%d\n", listen_error);
+        return false;
+    }
+
+    tcp_accept(listening, tcp_client_connected);
+    printf("WIFI_READY,ssid=%s,ip=192.168.4.1,port=%u\n",
+           WIFI_AP_SSID, (unsigned)WIFI_TELEMETRY_PORT);
+    return true;
+}
+
+void wifi_module_poll(void) {
+    if (cyw43_initialized) {
+        cyw43_arch_poll();
+    }
+}
+
+bool wifi_module_client_connected(void) {
+    return tcp_client != NULL;
+}
+
+bool wifi_module_send_line(const char *line) {
+    if (tcp_client == NULL || line == NULL) {
+        return false;
+    }
+
+    size_t line_length = strlen(line);
+    if (line_length == 0 || line_length > UINT16_MAX ||
+        line_length > tcp_sndbuf(tcp_client)) {
+        return false;
+    }
+
+    err_t error = tcp_write(tcp_client, line, (u16_t)line_length,
+                            TCP_WRITE_FLAG_COPY);
+    if (error != ERR_OK) {
+        return false;
+    }
+
+    return tcp_output(tcp_client) == ERR_OK;
+}
