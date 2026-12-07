@@ -254,6 +254,7 @@ static bool mpu_read(float *ax_g, float *ay_g, float *az_g,
 }
 
 int main(void) {
+    // Minor update.
     stdio_init_all(); // Enable USB serial output for the laptop.
 
     uint32_t boot_ms = to_ms_since_boot(get_absolute_time());
