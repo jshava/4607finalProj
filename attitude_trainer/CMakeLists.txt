@@ -27,6 +27,7 @@ pico_sdk_init() # Initialize Pico SDK build settings and libraries.
 add_executable(attitude_trainer # Create the firmware executable.
     main.c # Build the project from this application source.
     wifi_module.c # Keep Wi-Fi access-point and telemetry logic separate.
+    dhcpserver.c # Assign laptop addresses on the local access point.
 )
 
 target_include_directories(attitude_trainer PRIVATE

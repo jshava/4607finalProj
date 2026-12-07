@@ -84,10 +84,13 @@ python3 attitude_trainer/ground_station.py /dev/cu.usbmodem1234 115200 flight_se
 
 ### Wi-Fi demo
 
-The Pico 2 W starts an open, local access point named `AttitudeTrainer` and a
-TCP telemetry server at `192.168.4.1:4242`. The access point does not provide
-internet access; use it only for this local demo. Connect the laptop to
-`AttitudeTrainer`, then run:
+The Pico 2 W starts an open, local access point named `AttitudeTrainer`, assigns
+the laptop a local IP address, and hosts a TCP telemetry server at
+`192.168.4.1:4242`. The access point does not provide internet access; use it
+only for this local demo. It has no password, so nearby devices can join; do not
+send private data over it. Connect the laptop to `AttitudeTrainer`, then
+double-click `Launch Wi-Fi Ground Station.command` in the repository folder.
+Alternatively, run:
 
 ```sh
 python3 attitude_trainer/ground_station.py --wifi

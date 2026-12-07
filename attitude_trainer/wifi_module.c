@@ -5,11 +5,15 @@
 #include <string.h>
 
 #include "pico/cyw43_arch.h"
+#include "dhcpserver.h"
+#include "lwip/ip4_addr.h"
 #include "lwip/pbuf.h"
 #include "lwip/tcp.h"
 
 static struct tcp_pcb *tcp_client;
 static bool cyw43_initialized;
+static dhcp_server_t dhcp_server;
+static bool dhcp_server_initialized;
 
 static void tcp_client_error(void *argument, err_t error) {
     (void)argument;
@@ -62,6 +66,18 @@ static err_t tcp_client_connected(void *argument, struct tcp_pcb *connection,
     return ERR_OK;
 }
 
+static void wifi_module_shutdown(void) {
+    if (dhcp_server_initialized) {
+        dhcp_server_deinit(&dhcp_server);
+        dhcp_server_initialized = false;
+    }
+    if (cyw43_initialized) {
+        cyw43_arch_disable_ap_mode();
+        cyw43_arch_deinit();
+        cyw43_initialized = false;
+    }
+}
+
 bool wifi_module_init(void) {
     if (cyw43_arch_init() != 0) {
         printf("WIFI_ERROR,INIT_FAILED\n");
@@ -72,9 +88,30 @@ bool wifi_module_init(void) {
     // The local demo network is open; it carries telemetry only and has no internet access.
     cyw43_arch_enable_ap_mode(WIFI_AP_SSID, NULL, CYW43_AUTH_OPEN);
 
+    #if LWIP_IPV6
+    #define IP4(x) ((x).u_addr.ip4)
+    #else
+    #define IP4(x) (x)
+    #endif
+    ip_addr_t gateway;
+    ip_addr_t netmask;
+    IP4(gateway).addr = PP_HTONL(CYW43_DEFAULT_IP_AP_ADDRESS);
+    IP4(netmask).addr = PP_HTONL(CYW43_DEFAULT_IP_MASK);
+    #undef IP4
+
+    if (!dhcp_server_init(&dhcp_server,
+                          &cyw43_state.netif[CYW43_ITF_AP],
+                          &gateway, &netmask)) {
+        printf("WIFI_ERROR,DHCP_START_FAILED\n");
+        wifi_module_shutdown();
+        return false;
+    }
+    dhcp_server_initialized = true;
+
     struct tcp_pcb *listener = tcp_new_ip_type(IPADDR_TYPE_V4);
     if (listener == NULL) {
         printf("WIFI_ERROR,TCP_ALLOC_FAILED\n");
+        wifi_module_shutdown();
         return false;
     }
 
@@ -82,6 +119,7 @@ bool wifi_module_init(void) {
     if (error != ERR_OK) {
         tcp_close(listener);
         printf("WIFI_ERROR,TCP_BIND_FAILED,%d\n", error);
+        wifi_module_shutdown();
         return false;
     }
 
@@ -91,6 +129,7 @@ bool wifi_module_init(void) {
     if (listening == NULL) {
         tcp_close(listener);
         printf("WIFI_ERROR,TCP_LISTEN_FAILED,%d\n", listen_error);
+        wifi_module_shutdown();
         return false;
     }
 

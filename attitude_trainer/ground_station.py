@@ -155,8 +155,8 @@ def run(
     roll = pitch = 0.0
     ax_g = ay_g = az_g = gx_dps = gy_dps = gz_dps = 0.0
 
-    # Interactive mode lets us update the plot from this same loop that reads
-    # serial data, instead of blocking on a separate plot window.
+    # Interactive mode lets us update the plot from the same loop that reads
+    # telemetry, instead of blocking on a separate plot window.
     plt.ion()
     figure, axes = plt.subplots(3, 1, figsize=(10, 8), sharex=True)
 
@@ -324,7 +324,7 @@ def run(
                 axis.autoscale_view(scalex=False)
 
             # Process GUI events and pause briefly so the laptop remains
-            # responsive while serial input and the live plot are active.
+            # responsive while telemetry input and the live plot are active.
             plt.pause(0.05)
 
     # Restore non-interactive plotting behavior after the receiver closes.
