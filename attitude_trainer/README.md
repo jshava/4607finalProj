@@ -56,6 +56,28 @@ cmake --build build-attitude-trainer
 Copy `build-attitude-trainer/attitude_trainer.uf2` to the Pico while it is in
 BOOTSEL mode.
 
+## Peripheral bench test
+
+The standalone `peripheral_test` firmware checks the LCD, two buttons, and two
+LEDs without initializing the MPU or Wi-Fi. It uses the same shared LCD driver,
+button debounce code, and pin mapping as the integrated attitude-trainer
+firmware.
+
+Build it with:
+
+```sh
+cmake --build build-attitude-trainer --target peripheral_test
+```
+
+Flash `build-attitude-trainer/peripheral_test.uf2` to a Pico 2 W. Pressing GP3
+toggles the GP4 LED; pressing GP14 toggles the GP5 LED. The LCD shows both
+button-to-LED states, and USB serial reports each press. The circuit uses the
+pin mapping above; disconnect power before wiring, and verify the LCD's
+electrical requirements against its ADM1602K-NSW-FBS datasheet.
+
+To return to the integrated sensor firmware, flash
+`build-attitude-trainer/attitude_trainer.uf2`.
+
 ## Ground-station test
 
 Install the Python dependencies once:

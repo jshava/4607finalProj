@@ -50,6 +50,7 @@
 #define PORT_DHCP_SERVER 67
 #define PORT_DHCP_CLIENT 68
 #define DEFAULT_LEASE_TIME_S (24 * 60 * 60)
+#define DHCP_MIN_MESSAGE_SIZE 300
 #define MAC_LEN 6
 
 typedef struct {
@@ -242,10 +243,14 @@ static void process_dhcp_message(void *argument, struct udp_pcb *udp,
                      DEFAULT_LEASE_TIME_S);
     *reply_options++ = DHCP_OPT_END;
 
+    size_t reply_length = (size_t)(reply_options - (uint8_t *)&message);
+    if (reply_length < DHCP_MIN_MESSAGE_SIZE) {
+        reply_length = DHCP_MIN_MESSAGE_SIZE;
+    }
+
     struct netif *interface = ip_current_input_netif();
     err_t error = send_dhcp_message(
-        udp, interface, &message,
-        (size_t)(reply_options - (uint8_t *)&message));
+        udp, interface, &message, reply_length);
     if (error != ERR_OK) {
         printf("DHCP_ERROR,REPLY_FAILED,%d\n", error);
     }

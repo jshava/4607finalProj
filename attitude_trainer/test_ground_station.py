@@ -1,7 +1,8 @@
 import socket
 import unittest
+from unittest.mock import patch
 
-from attitude_trainer.ground_station import SocketLineReader
+from attitude_trainer.ground_station import SocketLineReader, main
 
 
 class SocketLineReaderTests(unittest.TestCase):
@@ -31,6 +32,17 @@ class SocketLineReaderTests(unittest.TestCase):
         self.sender.sendall(b"x" * 1025 + b"\n")
         with self.assertRaisesRegex(ValueError, "exceeded 1024 bytes"):
             self.reader.readline()
+
+
+class WifiCliTests(unittest.TestCase):
+    def test_defaults_to_access_point_ip_when_host_is_omitted(self) -> None:
+        with patch("sys.argv", ["ground_station.py", "--wifi"]):
+            with patch("attitude_trainer.ground_station.wifi_reader") as wifi_reader:
+                with patch("attitude_trainer.ground_station.run") as run:
+                    main()
+
+        wifi_reader.assert_called_once_with("192.168.4.1", 4242)
+        self.assertEqual(run.call_args.args[1], "Wi-Fi 192.168.4.1:4242")
 
 
 if __name__ == "__main__":
