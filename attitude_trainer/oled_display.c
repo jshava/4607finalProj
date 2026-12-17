@@ -107,6 +107,15 @@ static bool write_page(uint8_t page) {
                                 OLED_I2C_TIMEOUT_US) == (int)sizeof(packet);
 }
 
+static bool write_header_separator(void) {
+    uint8_t *page_buffer = &framebuffer[OLED_WIDTH];
+    memset(page_buffer, 0, OLED_WIDTH);
+    for (size_t x = 8; x < OLED_WIDTH - 8; ++x) {
+        page_buffer[x] = 0x01;
+    }
+    return write_page(1);
+}
+
 bool oled_display_init(void) {
     display_ready = false;
     i2c_init(OLED_I2C, 400 * 1000);
@@ -138,11 +147,11 @@ bool oled_display_init(void) {
 }
 
 bool oled_display_write_line(uint8_t row, const char *text) {
-    if (!display_ready || row > 1 || text == NULL) {
+    if (!display_ready || row > 6 || text == NULL) {
         return false;
     }
 
-    uint8_t page = row == 0 ? 1 : 5;
+    uint8_t page = row == 0 ? 0 : row + 1;
     uint8_t *page_buffer = &framebuffer[page * OLED_WIDTH];
     memset(page_buffer, 0, OLED_WIDTH);
 
@@ -153,5 +162,8 @@ bool oled_display_write_line(uint8_t row, const char *text) {
         x += 6;
     }
 
-    return write_page(page);
+    if (!write_page(page)) {
+        return false;
+    }
+    return row != 0 || write_header_separator();
 }

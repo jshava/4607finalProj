@@ -5,20 +5,35 @@
 #include <string.h>
 
 #include "pico/cyw43_arch.h"
+#include "pico/stdlib.h"
 #include "dhcpserver.h"
 #include "lwip/ip4_addr.h"
 #include "lwip/pbuf.h"
 #include "lwip/tcp.h"
 
+#define WIFI_CLIENT_ACK_TIMEOUT_MS 5000
+
 static struct tcp_pcb *tcp_client;
 static bool cyw43_initialized;
 static dhcp_server_t dhcp_server;
 static bool dhcp_server_initialized;
+static uint32_t last_client_ack_ms;
 
 static void tcp_client_error(void *argument, err_t error) {
     (void)argument;
     (void)error;
     tcp_client = NULL;
+}
+
+static err_t tcp_client_sent(void *argument, struct tcp_pcb *connection,
+                             u16_t length) {
+    (void)argument;
+    (void)length;
+
+    if (connection == tcp_client) {
+        last_client_ack_ms = to_ms_since_boot(get_absolute_time());
+    }
+    return ERR_OK;
 }
 
 static err_t tcp_client_receive(void *argument, struct tcp_pcb *connection,
@@ -59,8 +74,10 @@ static err_t tcp_client_connected(void *argument, struct tcp_pcb *connection,
     }
 
     tcp_client = connection;
+    last_client_ack_ms = to_ms_since_boot(get_absolute_time());
     tcp_arg(connection, NULL);
     tcp_recv(connection, tcp_client_receive);
+    tcp_sent(connection, tcp_client_sent);
     tcp_err(connection, tcp_client_error);
     printf("WIFI_CLIENT_CONNECTED\n");
     return ERR_OK;
@@ -134,14 +151,24 @@ bool wifi_module_init(void) {
     }
 
     tcp_accept(listening, tcp_client_connected);
-    printf("WIFI_READY,ssid=%s,ip=192.168.4.1,port=%u\n",
-           WIFI_AP_SSID, (unsigned)WIFI_TELEMETRY_PORT);
+    printf("WIFI_READY,ssid=%s,ip=%s,port=%u\n",
+           WIFI_AP_SSID, WIFI_AP_ADDRESS, (unsigned)WIFI_TELEMETRY_PORT);
     return true;
 }
 
 void wifi_module_poll(void) {
-    if (cyw43_initialized) {
-        cyw43_arch_poll();
+    if (!cyw43_initialized) {
+        return;
+    }
+
+    cyw43_arch_poll();
+    uint32_t now_ms = to_ms_since_boot(get_absolute_time());
+    if (tcp_client != NULL &&
+        now_ms - last_client_ack_ms >= WIFI_CLIENT_ACK_TIMEOUT_MS) {
+        struct tcp_pcb *stale_client = tcp_client;
+        tcp_client = NULL;
+        printf("WIFI_CLIENT_TIMEOUT\n");
+        tcp_abort(stale_client);
     }
 }
 

@@ -157,6 +157,30 @@ python3 attitude_trainer/ground_station.py --wifi 192.168.4.1 4242 flight_sessio
 The USB receiver remains available as a fallback. The access-point and TCP
 implementation is isolated in `wifi_module.c` and `wifi_module.h`.
 
+### Two-Pico wireless bridge
+
+Use this setup to keep the laptop off the Pico's access point:
+
+1. Flash `attitude_trainer_oled.uf2` (or `attitude_trainer.uf2` with the LCD)
+   to the handheld Pico 2 W and power it from the portable charger.
+2. Build the receiver firmware with
+   `cmake --build build-attitude-trainer --target attitude_receiver`, then flash
+   `build-attitude-trainer/attitude_receiver.uf2` to the second Pico 2 W.
+3. Connect the receiver Pico to the laptop with a USB data cable. Keep the
+   handheld Pico off the laptop's USB so the ground station sees only the
+   receiver's serial port.
+4. Start the handheld Pico, then run `python3 attitude_trainer/ground_station.py`
+   or launch `Launch Ground Station.command`. Use the normal USB mode, not
+   `--wifi`.
+
+The receiver joins the handheld's open `AttitudeTrainer` network with static
+address `192.168.4.2`, connects to `192.168.4.1:4242`, and forwards the
+telemetry stream to the laptop over USB. The static address avoids depending on
+the handheld's DHCP service. It retries the Wi-Fi and TCP connections if either
+Pico starts late or a link drops. The laptop can stay on its usual Wi-Fi
+network. Do not also connect the laptop directly to `AttitudeTrainer`; the
+handheld accepts one TCP client.
+
 With the MPU connected, press GP16 to capture the current roll/pitch as the
 zero-reference orientation; keep the model still while doing this. Press GP17
 to toggle the `RECORDING` marker. The ground station continues to save the full
@@ -164,10 +188,15 @@ session CSV, and its `status` column marks which samples were captured while
 recording was on. While running, the firmware also prints
 `HEARTBEAT,<time_ms>` once per second.
 
-The LCD shows relative roll and pitch and the recording/MPU state. If it says
-`Waiting for MPU`, check power, common ground, SDA on GP6, SCL on GP7, and AD0.
-The GP19 LED should blink only when a live MPU stream is reaching the laptop;
-GP18 should turn off about one second after startup.
+The display shows relative roll and pitch and the recording/MPU state. If it
+says `Waiting for MPU`, check power, common ground, SDA on GP6, SCL on GP7, and AD0.
+The GP19 LED blinks while waiting for a telemetry client and stays lit when
+either the laptop or receiver Pico is connected. GP18 turns off about one
+second after startup or calibration.
+
+The OLED presents labeled roll/pitch values with sensor, recording, and link
+states. The ground-station plots show a marker and numeric readout for the
+latest sample in each measurement group.
 
 Without command-line arguments, the receiver automatically selects the Pico and
 creates `~/Documents/AttitudeTrainer/attitude_YYYYMMDD_HHMMSS.csv`. When a CSV

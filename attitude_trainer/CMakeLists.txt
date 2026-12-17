@@ -56,6 +56,18 @@ foreach(target attitude_trainer attitude_trainer_oled)
     pico_add_extra_outputs(${target})
 endforeach()
 
+add_executable(attitude_receiver wifi_receiver.c)
+target_include_directories(attitude_receiver PRIVATE
+    ${CMAKE_CURRENT_LIST_DIR}
+)
+target_link_libraries(attitude_receiver
+    pico_stdlib
+    pico_cyw43_arch_lwip_poll
+)
+pico_enable_stdio_usb(attitude_receiver 1)
+pico_enable_stdio_uart(attitude_receiver 0)
+pico_add_extra_outputs(attitude_receiver)
+
 add_executable(peripheral_test
     peripheral_test.c
     button_debounce.c

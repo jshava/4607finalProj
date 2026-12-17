@@ -26,6 +26,7 @@ except ImportError:
 # event loop. The CSV logger still needs it because the live plot is integrated.
 try:
     import matplotlib.pyplot as plt
+    from matplotlib.ticker import MaxNLocator
 except ImportError:
     print("Missing dependency: install with 'python3 -m pip install matplotlib'")
     raise
@@ -163,11 +164,22 @@ def run(
     # heartbeat, and button messages do not contain new sensor values.
     roll = pitch = 0.0
     ax_g = ay_g = az_g = gx_dps = gy_dps = gz_dps = 0.0
+    have_sample = False
 
     # Interactive mode lets us update the plot from the same loop that reads
     # telemetry, instead of blocking on a separate plot window.
+    plt.style.use("dark_background")
     plt.ion()
-    figure, axes = plt.subplots(3, 1, figsize=(10, 8), sharex=True)
+    figure, axes = plt.subplots(
+        3, 1, figsize=(11, 8), sharex=True, gridspec_kw={"hspace": 0.34}
+    )
+    figure.patch.set_facecolor("#0b1220")
+    figure.suptitle(
+        "ATTITUDE TRAINER  |  LIVE TELEMETRY",
+        fontsize=14,
+        fontweight="bold",
+        color="#e2e8f0",
+    )
 
     # Deques are efficient for appending new samples and dropping old samples
     # from the left. The CSV is independent and retains the complete session.
@@ -181,32 +193,100 @@ def run(
     live_gy = deque()
     live_gz = deque()
 
-    # One subplot per measurement family makes the units and scales easier to
-    # read than placing angles, rates, and acceleration on the same axis.
-    axes[0].set_title("Aircraft Attitude")
+    palette = {
+        "roll": "#60a5fa",
+        "pitch": "#f472b6",
+        "gx": "#f87171",
+        "gy": "#fbbf24",
+        "gz": "#34d399",
+        "ax": "#a78bfa",
+        "ay": "#22d3ee",
+        "az": "#facc15",
+    }
+
+    for axis in axes:
+        axis.set_facecolor("#111827")
+        axis.grid(True, which="major", color="#64748b", alpha=0.34, linewidth=0.7)
+        axis.minorticks_on()
+        axis.grid(True, which="minor", color="#475569", alpha=0.13, linewidth=0.5)
+        axis.yaxis.set_major_locator(MaxNLocator(nbins=5))
+        axis.tick_params(colors="#cbd5e1", labelsize=8)
+        axis.set_axisbelow(True)
+        for spine in axis.spines.values():
+            spine.set_color("#334155")
+
+    axes[0].set_title("ATTITUDE", loc="left", fontsize=10, color="#e2e8f0")
     axes[0].set_ylabel("Degrees")
-    axes[0].grid(True)
-    roll_line, = axes[0].plot([], [], label="Roll")
-    pitch_line, = axes[0].plot([], [], label="Pitch")
-    axes[0].legend(loc="upper right")
+    roll_line, = axes[0].plot(
+        [], [], label="Roll", color=palette["roll"], linewidth=1.7,
+        marker="o", markersize=4, markevery=[-1]
+    )
+    pitch_line, = axes[0].plot(
+        [], [], label="Pitch", color=palette["pitch"], linewidth=1.7,
+        marker="o", markersize=4, markevery=[-1]
+    )
+    axes[0].axhline(0, color="#94a3b8", linestyle="--", linewidth=0.7, alpha=0.45)
+    axes[0].legend(loc="upper left", fontsize=8, framealpha=0.75)
 
-    axes[1].set_title("Angular Velocity")
+    axes[1].set_title("ANGULAR VELOCITY", loc="left", fontsize=10, color="#e2e8f0")
     axes[1].set_ylabel("Degrees/s")
-    axes[1].grid(True)
-    gx_line, = axes[1].plot([], [], label="Gyro X")
-    gy_line, = axes[1].plot([], [], label="Gyro Y")
-    gz_line, = axes[1].plot([], [], label="Gyro Z")
-    axes[1].legend(loc="upper right")
+    gx_line, = axes[1].plot(
+        [], [], label="Gyro X", color=palette["gx"], linewidth=1.5,
+        marker="o", markersize=3.5, markevery=[-1]
+    )
+    gy_line, = axes[1].plot(
+        [], [], label="Gyro Y", color=palette["gy"], linewidth=1.5,
+        marker="o", markersize=3.5, markevery=[-1]
+    )
+    gz_line, = axes[1].plot(
+        [], [], label="Gyro Z", color=palette["gz"], linewidth=1.5,
+        marker="o", markersize=3.5, markevery=[-1]
+    )
+    axes[1].axhline(0, color="#94a3b8", linestyle="--", linewidth=0.7, alpha=0.45)
+    axes[1].legend(loc="upper left", fontsize=8, ncol=3, framealpha=0.75)
 
-    axes[2].set_title("Acceleration")
+    axes[2].set_title("ACCELERATION", loc="left", fontsize=10, color="#e2e8f0")
     axes[2].set_ylabel("g")
     axes[2].set_xlabel("Time (seconds)")
-    axes[2].grid(True)
-    ax_line, = axes[2].plot([], [], label="Accel X")
-    ay_line, = axes[2].plot([], [], label="Accel Y")
-    az_line, = axes[2].plot([], [], label="Accel Z")
-    axes[2].legend(loc="upper right")
-    figure.tight_layout()
+    ax_line, = axes[2].plot(
+        [], [], label="Accel X", color=palette["ax"], linewidth=1.5,
+        marker="o", markersize=3.5, markevery=[-1]
+    )
+    ay_line, = axes[2].plot(
+        [], [], label="Accel Y", color=palette["ay"], linewidth=1.5,
+        marker="o", markersize=3.5, markevery=[-1]
+    )
+    az_line, = axes[2].plot(
+        [], [], label="Accel Z", color=palette["az"], linewidth=1.5,
+        marker="o", markersize=3.5, markevery=[-1]
+    )
+    axes[2].legend(loc="upper left", fontsize=8, ncol=3, framealpha=0.75)
+
+    value_readouts = [
+        axis.text(
+            0.99, 0.94, "WAITING FOR DATA",
+            transform=axis.transAxes,
+            ha="right",
+            va="top",
+            fontsize=8,
+            family="monospace",
+            color="#f8fafc",
+            bbox={
+                "boxstyle": "round,pad=0.35",
+                "facecolor": "#0f172a",
+                "edgecolor": "#475569",
+                "alpha": 0.94,
+            },
+        )
+        for axis in axes
+    ]
+    stream_status = figure.text(
+        0.01, 0.012, "WAITING FOR TELEMETRY",
+        color="#94a3b8", fontsize=8, family="monospace"
+    )
+    figure.subplots_adjust(
+        left=0.1, right=0.98, top=0.92, bottom=0.08, hspace=0.42
+    )
 
     # The serial timeout lets the loop regain control regularly to update the
     # plot even when the Pico has not sent a complete line yet. The context
@@ -267,6 +347,7 @@ def run(
                                 # incomplete/invalid sample to the live plot.
                                 print("IGNORED_MALFORMED_ATTITUDE")
                             else:
+                                have_sample = True
                                 status = "RECORDING" if recording else "LIVE"
 
                                 # Only valid sensor packets enter the plot buffers;
@@ -324,6 +405,28 @@ def run(
             ax_line.set_data(live_time, live_ax)
             ay_line.set_data(live_time, live_ay)
             az_line.set_data(live_time, live_az)
+
+            if have_sample:
+                value_readouts[0].set_text(
+                    f"ROLL  {roll:+.2f} deg\nPITCH {pitch:+.2f} deg"
+                )
+                value_readouts[1].set_text(
+                    f"GX {gx_dps:+.2f} dps\n"
+                    f"GY {gy_dps:+.2f} dps\n"
+                    f"GZ {gz_dps:+.2f} dps"
+                )
+                value_readouts[2].set_text(
+                    f"AX {ax_g:+.3f} g\n"
+                    f"AY {ay_g:+.3f} g\n"
+                    f"AZ {az_g:+.3f} g"
+                )
+                stream_status.set_text(
+                    f"{status}  |  SAMPLES {len(live_time)}  |  WINDOW {window_seconds:g}s"
+                )
+                stream_status.set_color("#34d399" if recording else "#60a5fa")
+            else:
+                stream_status.set_text("WAITING FOR TELEMETRY")
+                stream_status.set_color("#fbbf24")
 
             left = max(0.0, elapsed_s - window_seconds)
             right = max(window_seconds, elapsed_s)

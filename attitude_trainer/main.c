@@ -70,6 +70,36 @@ static bool display_write_line(uint8_t row, const char *text) {
 }
 
 static void display_show_status(float displayed_roll, float displayed_pitch) {
+#ifdef USE_OLED_DISPLAY
+    char lines[7][17];
+    bool host_connected = stdio_usb_connected() ||
+                          wifi_module_client_connected();
+
+    snprintf(lines[0], sizeof(lines[0]), "ATTITUDE TRAINER");
+    if (mpu_ready && have_sensor_sample) {
+        snprintf(lines[1], sizeof(lines[1]), "ROLL %+6.1f DEG",
+                 displayed_roll);
+        snprintf(lines[2], sizeof(lines[2]), "PITCH %+6.1f DEG",
+                 displayed_pitch);
+    } else {
+        snprintf(lines[1], sizeof(lines[1]), "ROLL: --.- DEG");
+        snprintf(lines[2], sizeof(lines[2]), "PITCH: --.- DEG");
+    }
+    snprintf(lines[3], sizeof(lines[3]), "SENSOR:%s",
+             mpu_ready && have_sensor_sample ? "READY" : "WAITING");
+    snprintf(lines[4], sizeof(lines[4]), "REC:%s",
+             recording ? "ON" : "OFF");
+    snprintf(lines[5], sizeof(lines[5]), "LINK %s",
+             host_connected ? "CONNECTED" : "WAITING");
+    lines[6][0] = '\0';
+
+    bool write_ok = true;
+    for (uint8_t row = 0; row < 7; ++row) {
+        if (!display_write_line(row, lines[row])) {
+            write_ok = false;
+        }
+    }
+#else
     char first_line[17];
     char second_line[17];
 
@@ -83,9 +113,12 @@ static void display_show_status(float displayed_roll, float displayed_pitch) {
         snprintf(second_line, sizeof(second_line), "Check SDA/SCL");
     }
 
-    if (display_ready &&
-        (!display_write_line(0, first_line) ||
-         !display_write_line(1, second_line))) {
+    bool write_ok = !display_ready ||
+                    (display_write_line(0, first_line) &&
+                     display_write_line(1, second_line));
+#endif
+
+    if (display_ready && !write_ok) {
         if (!display_error_reported) {
             printf("OLED_ERROR,DISPLAY_WRITE_FAILED\n");
             display_error_reported = true;
