@@ -10,7 +10,7 @@ Target duration: approximately 12-15 minutes
 
 ## 1. State the completed system
 
-**Joaquin:** "The completed bring-up path starts with GP3, the user button. The Pico reads GP3 with its internal pull-up, debounces the mechanical switch, and toggles an LED on GP4. It then sends button and heartbeat messages to the laptop over USB serial."
+**Joaquin:** "The completed bring-up path starts with GP16, the user button. The Pico reads GP16 with its internal pull-up, debounces the mechanical switch, and toggles an LED on GP19. It then sends button and heartbeat messages to the laptop over USB serial."
 
 **Nick:** "The ground-station program reads those USB messages, prints them for the operator, and writes timestamped measurements to a CSV file."
 
@@ -40,12 +40,12 @@ Point to `main.c` and `CMakeLists.txt`.
 
 | Function | Pico pin | External connection |
 |---|---:|---|
-| Button input | GP3 | One side of button |
+| Button input | GP16 | One side of button |
 | Button return | GND | Opposite button side |
-| LED output | GP4 | LED anode through 330 ohm resistor |
+| LED output | GP19 | LED anode through 330 ohm resistor |
 | LED return | GND | LED cathode |
 
-**Joaquin:** "GP3 is configured as an input with an internal pull-up. Released, GP3 reads HIGH. Pressed, the switch connects GP3 to GND and it reads LOW."
+**Joaquin:** "GP16 is configured as an input with an internal pull-up. Released, GP16 reads HIGH. Pressed, the switch connects GP16 to GND and it reads LOW."
 
 **Nick:** "The 330 ohm resistor limits current through the red LED. For this circuit, the approximate LED current is (3.3 V minus 2 V LED drop) divided by 330 ohms, or about 4 milliamps."
 
@@ -55,7 +55,7 @@ Say that the exact red LED forward voltage should be confirmed from its datashee
 
 Press the button several times, first slowly and then quickly.
 
-**Joaquin:** "The firmware polls GP3 every five milliseconds. A state change starts a 30 millisecond debounce window. Only a stable press is accepted, so one button press toggles the LED once."
+**Joaquin:** "The firmware polls GP16 every five milliseconds. A state change starts a 30 millisecond debounce window. Only a stable press is accepted, so one button press toggles the LED once."
 
 Show:
 
@@ -65,7 +65,7 @@ HEARTBEAT,1000
 HEARTBEAT,2000
 ```
 
-**Nick:** "The button event toggles GP4 and sends a serial line. The heartbeat confirms that the firmware is still running once per second."
+**Nick:** "The button event toggles GP19 and sends a serial line. The heartbeat confirms that the firmware is still running once per second."
 
 ## 5. Demonstrate the laptop ground station
 
@@ -131,7 +131,7 @@ The kit can provide the red LED, RGB LED, additional LEDs, resistors, buttons, p
 
 ## Potential questions and answers
 
-**Why is GP3 configured with a pull-up?**
+**Why is GP16 configured with a pull-up?**
 
 The pull-up holds the open circuit HIGH. Pressing the switch pulls the input to GND.
 
@@ -145,7 +145,7 @@ Mechanical switch bouncing can create multiple rising and falling edges. Debounc
 
 **Polling or interrupt?**
 
-Polling checks GP3 repeatedly. An interrupt responds to an edge and executes handler code. Both are valid. Our current implementation uses polling plus a debounce deadline.
+Polling checks GP16 repeatedly. An interrupt responds to an edge and executes handler code. Both are valid. Our current implementation uses polling plus a debounce deadline.
 
 **How does the MPU-6050 communicate?**
 
