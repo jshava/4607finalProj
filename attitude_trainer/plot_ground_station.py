@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+"""Plot an existing ground-station CSV; live serial/Wi-Fi input is elsewhere."""
 
 import csv
 import sys

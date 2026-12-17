@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+"""Receive Pico telemetry, plot recent samples, and log the full session."""
 
 # Standard-library modules handle CSV files, command-line options, timing, and
 # the rolling buffers used to keep only recent samples in the live plots.

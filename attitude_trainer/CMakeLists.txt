@@ -21,9 +21,12 @@ include(pico_sdk_import.cmake) # Locate and load the Raspberry Pi Pico SDK.
 project(attitude_trainer C CXX ASM) # Name this project and enable required languages.
 set(CMAKE_C_STANDARD 11) # Compile firmware using C11.
 set(CMAKE_CXX_STANDARD 17) # Compile SDK C++ components using C++17.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON) # Let editors use each target's real SDK flags.
 
 pico_sdk_init() # Initialize Pico SDK build settings and libraries.
 
+# The LCD and OLED handhelds share sensor, button, and network logic; only the
+# display driver differs between these two firmware variants.
 set(ATTITUDE_TRAINER_SOURCES
     main.c # Build the project from this application source.
     wifi_module.c # Keep Wi-Fi access-point and telemetry logic separate.
@@ -56,6 +59,7 @@ foreach(target attitude_trainer attitude_trainer_oled)
     pico_add_extra_outputs(${target})
 endforeach()
 
+# This second-Pico target bridges the handheld's TCP stream to laptop USB serial.
 add_executable(attitude_receiver wifi_receiver.c)
 target_include_directories(attitude_receiver PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}
@@ -68,6 +72,7 @@ pico_enable_stdio_usb(attitude_receiver 1)
 pico_enable_stdio_uart(attitude_receiver 0)
 pico_add_extra_outputs(attitude_receiver)
 
+# This bench target isolates local display/button/LED checks from sensor and Wi-Fi.
 add_executable(peripheral_test
     peripheral_test.c
     button_debounce.c

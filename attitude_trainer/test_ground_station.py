@@ -1,3 +1,5 @@
+"""Host-side tests for telemetry stream framing and ground-station CLI setup."""
+
 import socket
 import tempfile
 import unittest

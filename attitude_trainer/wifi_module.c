@@ -1,3 +1,7 @@
+/*
+ * The handheld hosts the one-client TCP endpoint. Raw lwIP callbacks keep the
+ * telemetry path independent of the display and sensor application logic.
+ */
 #include "wifi_module.h"
 
 #include <stdint.h>
@@ -19,12 +23,14 @@ static dhcp_server_t dhcp_server;
 static bool dhcp_server_initialized;
 static uint32_t last_client_ack_ms;
 
+/* lwIP has already disposed of this PCB when its error callback runs. */
 static void tcp_client_error(void *argument, err_t error) {
     (void)argument;
     (void)error;
     tcp_client = NULL;
 }
 
+/* Track successful delivery acknowledgements, not just attempted writes. */
 static err_t tcp_client_sent(void *argument, struct tcp_pcb *connection,
                              u16_t length) {
     (void)argument;
@@ -40,6 +46,7 @@ static err_t tcp_client_receive(void *argument, struct tcp_pcb *connection,
                                 struct pbuf *packet, err_t error) {
     (void)argument;
 
+    /* A null packet means the peer closed its side of the TCP connection. */
     if (packet == NULL) {
         tcp_client = NULL;
         err_t close_error = tcp_close(connection);
@@ -55,6 +62,7 @@ static err_t tcp_client_receive(void *argument, struct tcp_pcb *connection,
         return error;
     }
 
+    /* Clients have no commands to send; acknowledge and discard any payload. */
     tcp_recved(connection, packet->tot_len);
     pbuf_free(packet);
     return ERR_OK;
@@ -68,6 +76,7 @@ static err_t tcp_client_connected(void *argument, struct tcp_pcb *connection,
         return ERR_VAL;
     }
 
+    /* This demo's listener serves one telemetry consumer at a time. */
     if (tcp_client != NULL) {
         tcp_abort(connection);
         return ERR_ABRT;
@@ -84,6 +93,7 @@ static err_t tcp_client_connected(void *argument, struct tcp_pcb *connection,
 }
 
 static void wifi_module_shutdown(void) {
+    /* Tear down only services that initialized before a setup failure. */
     if (dhcp_server_initialized) {
         dhcp_server_deinit(&dhcp_server);
         dhcp_server_initialized = false;
@@ -105,6 +115,7 @@ bool wifi_module_init(void) {
     // The local demo network is open; it carries telemetry only and has no internet access.
     cyw43_arch_enable_ap_mode(WIFI_AP_SSID, NULL, CYW43_AUTH_OPEN);
 
+    /* The AP is the subnet gateway; DHCP gives a laptop its own address there. */
     #if LWIP_IPV6
     #define IP4(x) ((x).u_addr.ip4)
     #else
@@ -125,6 +136,7 @@ bool wifi_module_init(void) {
     }
     dhcp_server_initialized = true;
 
+    /* Bind the TCP telemetry endpoint after the AP address and DHCP are ready. */
     struct tcp_pcb *listener = tcp_new_ip_type(IPADDR_TYPE_V4);
     if (listener == NULL) {
         printf("WIFI_ERROR,TCP_ALLOC_FAILED\n");
@@ -161,8 +173,10 @@ void wifi_module_poll(void) {
         return;
     }
 
+    /* In NO_SYS mode this services Wi-Fi/lwIP and invokes registered callbacks. */
     cyw43_arch_poll();
     uint32_t now_ms = to_ms_since_boot(get_absolute_time());
+    /* A dead link may leave the PCB alive until sent data stops being ACKed. */
     if (tcp_client != NULL &&
         now_ms - last_client_ack_ms >= WIFI_CLIENT_ACK_TIMEOUT_MS) {
         struct tcp_pcb *stale_client = tcp_client;
@@ -187,6 +201,7 @@ bool wifi_module_send_line(const char *line) {
         return false;
     }
 
+    /* Copy the caller's short-lived message into lwIP's send queue. */
     err_t error = tcp_write(tcp_client, line, (u16_t)line_length,
                             TCP_WRITE_FLAG_COPY);
     if (error != ERR_OK) {

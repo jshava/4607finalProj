@@ -1,3 +1,7 @@
+/*
+ * Handheld application: samples the MPU-6050, updates the local display, and
+ * publishes newline-delimited telemetry over USB and the optional Wi-Fi link.
+ */
 #include <stdbool.h> // Provides bool, true, and false.
 #include <stdint.h>  // Provides fixed-width integer types.
 #include <stdio.h>   // Provides printf for USB serial messages.
@@ -16,8 +20,6 @@
 #include "pico/stdio_usb.h" // Lets the USB activity LED reflect a connected host.
 #include "wifi_module.h" // Provides the local Wi-Fi access point and telemetry TCP link.
 
-#define MPU_SDA_GPIO 6        // GP6 carries I2C serial data.
-#define MPU_SCL_GPIO 7        // GP7 carries I2C serial clock.
 #define MPU_I2C i2c1          // GP6/GP7 are available on I2C controller 1.
 #define MPU_ADDRESS 0x68      // The MPU-6050 default 7-bit I2C address.
 #define HEARTBEAT_MS 1000     // Send one heartbeat each second.
@@ -266,6 +268,7 @@ int main(void) {
         }
 
         if (button_debounce_pressed(&record_button, now_ms)) {
+            /* REC marks a session interval; it does not pause sensor reporting. */
             recording = !recording;
             reportf("RECORDING,%s\n", recording ? "ON" : "OFF");
         }

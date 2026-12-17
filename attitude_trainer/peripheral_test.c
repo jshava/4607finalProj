@@ -1,3 +1,7 @@
+/*
+ * Bench-only firmware for validating buttons, LEDs, and the LCD before the
+ * sensor and Wi-Fi modules are added to the hardware setup.
+ */
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>

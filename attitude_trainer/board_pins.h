@@ -1,10 +1,14 @@
 #ifndef ATTITUDE_TRAINER_BOARD_PINS_H
 #define ATTITUDE_TRAINER_BOARD_PINS_H
 
+/* Keep shared controls and display pins in one map for all firmware targets. */
 #define CALIBRATE_BUTTON_GPIO 16
 #define RECORD_BUTTON_GPIO 17
 #define STATUS_LED_GPIO 19
 #define RESET_LED_GPIO 18
+
+#define MPU_SDA_GPIO 6
+#define MPU_SCL_GPIO 7
 
 #define LCD_RS_GPIO 8
 #define LCD_ENABLE_GPIO 9
