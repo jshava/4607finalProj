@@ -32,7 +32,6 @@ the two Pico boards.
     ├── ground_station.py             # Live plotting and CSV recording
     ├── plot_ground_station.py        # Plot an existing CSV
     ├── test_ground_station.py        # Host-side tests
-    ├── demo_guide.md                 # Presentation walkthrough
     ├── DEVELOPER_NOTES.md            # Architecture and code walkthrough
     └── README.md                     # Wiring, build, and operating details
 ```
@@ -94,12 +93,11 @@ The ground station saves a full-session CSV under
 
 - [Wiring, build targets, and operating instructions](attitude_trainer/README.md)
 - [Developer architecture and code walkthrough](attitude_trainer/DEVELOPER_NOTES.md)
-- [Demo presentation guide](attitude_trainer/demo_guide.md)
 
 ## Branch and review workflow
 
 Keep `main` as the reviewed, demo-ready branch. For new work, create a focused
 branch such as `feature/csv-timing`, `fix/receiver-reconnect`, or
-`docs/demo-guide`; push that branch and open a pull request targeting `main`.
+`docs/project-readme`; push that branch and open a pull request targeting `main`.
 Use small commits with one clear purpose, and keep build output, local captures,
 and credentials out of commits.
