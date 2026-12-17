@@ -1,2 +1,10 @@
 /attitude_trainer/wifi_credentials.h
 /attitude_*.csv
+/attitude_test.csv
+
+# Local operating-system and editor history files.
+.DS_Store
+.Rhistory
+
+# Generated Pico SDK/CMake build outputs.
+/build-attitude-trainer/

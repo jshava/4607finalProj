@@ -2,6 +2,7 @@
 
 #define DEBOUNCE_MS 30
 
+/* Match both states to the pin at startup so a held button is not a new press. */
 void button_debounce_init(DebouncedButton *button, uint gpio,
                           uint32_t now_ms) {
     button->gpio = gpio;
@@ -17,6 +18,7 @@ void button_debounce_init(DebouncedButton *button, uint gpio,
 bool button_debounce_pressed(DebouncedButton *button, uint32_t now_ms) {
     bool raw_high = gpio_get(button->gpio);
 
+    /* Restart the settling interval whenever the electrical level changes. */
     if (raw_high != button->candidate_high) {
         button->candidate_high = raw_high;
         button->candidate_since_ms = now_ms;

@@ -275,7 +275,8 @@ int main(void) {
 
         if (now_ms - last_heartbeat_ms >= HEARTBEAT_MS) {
             last_heartbeat_ms = now_ms;
-            reportf("HEARTBEAT,%lu\n", (unsigned long)now_ms);
+            reportf("HEARTBEAT,%lu,%s\n", (unsigned long)now_ms,
+                    recording ? "ON" : "OFF");
         }
 
         wifi_module_poll();
@@ -306,9 +307,9 @@ int main(void) {
                 float displayed_pitch = pitch_deg - pitch_reference_deg;
 
                 reportf(
-                    "ATTITUDE,%.2f,%.2f,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f\n",
+                    "ATTITUDE,%.2f,%.2f,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f,%lu\n",
                     displayed_roll, displayed_pitch, ax_g, ay_g, az_g,
-                    gx_dps, gy_dps, gz_dps);
+                    gx_dps, gy_dps, gz_dps, (unsigned long)now_ms);
             } else {
                 reportf("MPU_ERROR,READ_FAILED\n");
             }

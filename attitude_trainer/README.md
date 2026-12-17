@@ -1,5 +1,8 @@
 # attitude_trainer
 
+For a source map and a walkthrough of the sensor-to-dashboard data flow, see
+[DEVELOPER_NOTES.md](DEVELOPER_NOTES.md).
+
 ## Circuit
 
 Disconnect USB power before wiring. Use the ADM1602K-NSW-FBS datasheet's pin
@@ -121,6 +124,10 @@ Station.command` in the repository folder. It finds the Pico, opens a live
 `~/Documents/AttitudeTrainer`, outside the repository. Stop VS Code's Serial
 Monitor first if it is connected to the Pico.
 
+If handheld telemetry stops for three seconds, the plot clears stale values
+and shows `HANDHELD DISCONNECTED`; it resumes with fresh samples when telemetry
+returns. The CSV remains open and marks the gap as `DISCONNECTED`.
+
 To run from a terminal or override the defaults, use:
 
 ```sh
@@ -132,6 +139,22 @@ To use a 30-second window or choose a CSV name:
 ```sh
 python3 attitude_trainer/ground_station.py /dev/cu.usbmodem1234 115200 flight_session.csv 30
 ```
+
+For an automatically timestamped file with a recognizable test label, use:
+
+```sh
+python3 attitude_trainer/ground_station.py --label bench_test_01
+```
+
+In direct Wi-Fi mode, add the same option:
+
+```sh
+python3 attitude_trainer/ground_station.py --wifi --label bench_test_01
+```
+
+These default files are saved under `~/Documents/AttitudeTrainer` with names
+such as `attitude_bench_test_01_20261217_103245.csv`. An explicitly supplied
+CSV path takes precedence over `--label`.
 
 ### Wi-Fi demo
 
@@ -186,7 +209,9 @@ zero-reference orientation; keep the model still while doing this. Press GP17
 to toggle the `RECORDING` marker. The ground station continues to save the full
 session CSV, and its `status` column marks which samples were captured while
 recording was on. While running, the firmware also prints
-`HEARTBEAT,<time_ms>` once per second.
+`HEARTBEAT,<time_ms>,<REC state>` once per second. The heartbeat repeats the
+recording state so the ground station can recover if a single toggle event is
+missed.
 
 The display shows relative roll and pitch and the recording/MPU state. If it
 says `Waiting for MPU`, check power, common ground, SDA on GP6, SCL on GP7, and AD0.
@@ -203,8 +228,12 @@ creates `~/Documents/AttitudeTrainer/attitude_YYYYMMDD_HHMMSS.csv`. When a CSV
 path is explicitly supplied, that path is used instead.
 
 ```text
-sequence,time_ms,roll_deg,pitch_deg,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,status
+sequence,time_ms,device_time_ms,roll_deg,pitch_deg,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,status
 ```
+
+`time_ms` is when the laptop received/logged a line, so several buffered
+samples can share the same millisecond. `device_time_ms` is the Pico uptime
+when each `ATTITUDE` sample was taken and distinguishes those samples.
 
 ## Plot the recorded data
 

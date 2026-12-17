@@ -89,7 +89,7 @@ def make_pdf(markdown_path: Path, pdf_path: Path) -> None:
 
 
 if __name__ == "__main__":
-    source = Path(__file__).with_name("partial_demo_guide.md")
+    source = Path(__file__).with_name("demo_guide.md")
     destination = source.with_suffix(".pdf")
     make_pdf(source, destination)
     print(destination)

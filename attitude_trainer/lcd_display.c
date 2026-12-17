@@ -1,3 +1,7 @@
+/*
+ * Character-LCD implementation using the controller's four-bit data mode.
+ * The display is intentionally kept behind the same small interface as OLED.
+ */
 #include "lcd_display.h"
 
 #include <stddef.h>
@@ -20,6 +24,7 @@ static void lcd_write_nibble(uint8_t nibble) {
 
 static void lcd_send(uint8_t value, bool data) {
     gpio_put(LCD_RS_GPIO, data);
+    /* High nibble first, then low nibble, as required by four-bit mode. */
     lcd_write_nibble(value >> 4);
     lcd_write_nibble(value & 0x0f);
 }

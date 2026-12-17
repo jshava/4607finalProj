@@ -1,4 +1,4 @@
-# Aircraft Attitude Trainer - Partial Demo Guide
+# Aircraft Attitude Trainer - Demo Guide
 
 Target duration: approximately 12-15 minutes
 
@@ -61,8 +61,8 @@ Show:
 
 ```text
 BUTTON_PRESSED,1
-HEARTBEAT,1000
-HEARTBEAT,2000
+HEARTBEAT,1000,OFF
+HEARTBEAT,2000,OFF
 ```
 
 **Nick:** "The button event toggles GP19 and sends a serial line. The heartbeat confirms that the firmware is still running once per second."
