@@ -7,7 +7,11 @@
 #include "hardware/i2c.h" // Gives the Pico functions for I2C communication.
 #include "board_pins.h"
 #include "button_debounce.h"
+#ifdef USE_OLED_DISPLAY
+#include "oled_display.h"
+#else
 #include "lcd_display.h"
+#endif
 #include "pico/stdlib.h"  // Provides GPIO, timing, and sleep functions.
 #include "pico/stdio_usb.h" // Lets the USB activity LED reflect a connected host.
 #include "wifi_module.h" // Provides the local Wi-Fi access point and telemetry TCP link.
@@ -19,8 +23,8 @@
 #define HEARTBEAT_MS 1000     // Send one heartbeat each second.
 #define ATTITUDE_MS 50        // Target an attitude update every 50 ms.
 #define RESET_LED_MS 1000     // Keep the reset indicator on for one second.
-#define STATUS_BLINK_MS 500   // Blink the data-status LED at a visible rate.
-#define LCD_UPDATE_MS 200     // Refresh the LCD five times per second.
+#define STATUS_BLINK_MS 500   // Toggle the status LED while waiting for a host.
+#define DISPLAY_UPDATE_MS 200 // Refresh the display five times per second.
 
 #define MPU_PWR_MGMT_1 0x6B       // Register that wakes the sensor from sleep.
 #define MPU_CONFIG 0x1A           // Register that configures sensor filtering.
@@ -37,6 +41,8 @@ static float roll_deg;             // Filtered roll angle before reference subtr
 static float pitch_deg;            // Filtered pitch angle before reference subtraction.
 static float roll_reference_deg;   // Roll value captured when the user calibrates.
 static float pitch_reference_deg;  // Pitch value captured when the user calibrates.
+static bool display_ready;
+static bool display_error_reported;
 
 static bool reportf(const char *format, ...) {
     char message[160];
@@ -54,7 +60,16 @@ static bool reportf(const char *format, ...) {
     return wifi_module_send_line(message);
 }
 
-static void lcd_show_status(float displayed_roll, float displayed_pitch) {
+static bool display_write_line(uint8_t row, const char *text) {
+#ifdef USE_OLED_DISPLAY
+    return oled_display_write_line(row, text);
+#else
+    lcd_display_write_line(row, text);
+    return true;
+#endif
+}
+
+static void display_show_status(float displayed_roll, float displayed_pitch) {
     char first_line[17];
     char second_line[17];
 
@@ -68,8 +83,15 @@ static void lcd_show_status(float displayed_roll, float displayed_pitch) {
         snprintf(second_line, sizeof(second_line), "Check SDA/SCL");
     }
 
-    lcd_display_write_line(0, first_line);
-    lcd_display_write_line(1, second_line);
+    if (display_ready &&
+        (!display_write_line(0, first_line) ||
+         !display_write_line(1, second_line))) {
+        if (!display_error_reported) {
+            printf("OLED_ERROR,DISPLAY_WRITE_FAILED\n");
+            display_error_reported = true;
+        }
+        display_ready = false;
+    }
 }
 
 static bool mpu_write_byte(uint8_t register_address, uint8_t value) {
@@ -174,14 +196,22 @@ int main(void) {
     gpio_set_dir(RESET_LED_GPIO, GPIO_OUT);
     gpio_put(RESET_LED_GPIO, true); // Briefly show that the Pico has just restarted.
 
-    lcd_display_init(); // Initialize the character display in 4-bit mode.
     mpu_ready = mpu_init(); // Detect and configure the I2C sensor if present.
+#ifdef USE_OLED_DISPLAY
+    display_ready = oled_display_init();
+    if (!display_ready) {
+        printf("OLED_ERROR,NOT_FOUND_OR_INIT_FAILED\n");
+    }
+#else
+    lcd_display_init(); // Initialize the character display in 4-bit mode.
+    display_ready = true;
+#endif
 
     uint32_t last_heartbeat_ms = boot_ms;
     uint32_t last_attitude_ms = boot_ms;
-    uint32_t last_lcd_ms = 0;
-    uint32_t last_transfer_ms = 0;
+    uint32_t last_display_ms = 0;
     uint32_t last_status_blink_ms = boot_ms;
+    uint32_t reset_led_started_ms = boot_ms;
     bool reset_led_on = true;
     bool status_led_on = false;
 
@@ -189,6 +219,10 @@ int main(void) {
         uint32_t now_ms = to_ms_since_boot(get_absolute_time());
 
         if (button_debounce_pressed(&calibrate_button, now_ms)) {
+            reset_led_on = true;
+            reset_led_started_ms = now_ms;
+            gpio_put(RESET_LED_GPIO, true);
+
             if (have_sensor_sample) {
                 roll_reference_deg = roll_deg;
                 pitch_reference_deg = pitch_deg;
@@ -235,41 +269,38 @@ int main(void) {
                 float displayed_roll = roll_deg - roll_reference_deg;
                 float displayed_pitch = pitch_deg - pitch_reference_deg;
 
-                bool wifi_sent = reportf(
+                reportf(
                     "ATTITUDE,%.2f,%.2f,%.3f,%.3f,%.3f,%.2f,%.2f,%.2f\n",
                     displayed_roll, displayed_pitch, ax_g, ay_g, az_g,
                     gx_dps, gy_dps, gz_dps);
-                if (wifi_sent || stdio_usb_connected()) {
-                    last_transfer_ms = now_ms;
-                }
             } else {
                 reportf("MPU_ERROR,READ_FAILED\n");
             }
         }
 
-        // Blink only when a host is connected and fresh sensor data are being transferred.
-        if ((stdio_usb_connected() || wifi_module_client_connected()) &&
-            have_sensor_sample &&
-            now_ms - last_transfer_ms < 1000) {
+        bool host_connected =
+            stdio_usb_connected() || wifi_module_client_connected();
+        if (host_connected) {
+            status_led_on = true;
+            last_status_blink_ms = now_ms;
+        } else {
             if (now_ms - last_status_blink_ms >= STATUS_BLINK_MS) {
                 last_status_blink_ms = now_ms;
                 status_led_on = !status_led_on;
-                gpio_put(STATUS_LED_GPIO, status_led_on);
             }
-        } else {
-            status_led_on = false;
-            gpio_put(STATUS_LED_GPIO, false);
         }
+        gpio_put(STATUS_LED_GPIO, status_led_on);
 
-        if (reset_led_on && now_ms - boot_ms >= RESET_LED_MS) {
+        if (reset_led_on &&
+            now_ms - reset_led_started_ms >= RESET_LED_MS) {
             reset_led_on = false;
             gpio_put(RESET_LED_GPIO, false);
         }
 
-        if (now_ms - last_lcd_ms >= LCD_UPDATE_MS) {
-            last_lcd_ms = now_ms;
-            lcd_show_status(roll_deg - roll_reference_deg,
-                            pitch_deg - pitch_reference_deg);
+        if (now_ms - last_display_ms >= DISPLAY_UPDATE_MS) {
+            last_display_ms = now_ms;
+            display_show_status(roll_deg - roll_reference_deg,
+                                pitch_deg - pitch_reference_deg);
         }
 
         sleep_ms(5);

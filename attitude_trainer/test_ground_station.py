@@ -1,8 +1,22 @@
 import socket
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
-from attitude_trainer.ground_station import SocketLineReader, main
+from attitude_trainer.ground_station import SocketLineReader, default_csv_path, main
+
+
+class DefaultCsvPathTests(unittest.TestCase):
+    def test_creates_default_log_directory_outside_repository(self) -> None:
+        with tempfile.TemporaryDirectory() as home:
+            with patch("attitude_trainer.ground_station.Path.home",
+                       return_value=Path(home)):
+                output = Path(default_csv_path())
+                self.assertTrue(output.parent.is_dir())
+
+        self.assertEqual(output.parent, Path(home) / "Documents" / "AttitudeTrainer")
+        self.assertRegex(output.name, r"^attitude_\d{8}_\d{6}\.csv$")
 
 
 class SocketLineReaderTests(unittest.TestCase):
@@ -36,13 +50,42 @@ class SocketLineReaderTests(unittest.TestCase):
 
 class WifiCliTests(unittest.TestCase):
     def test_defaults_to_access_point_ip_when_host_is_omitted(self) -> None:
-        with patch("sys.argv", ["ground_station.py", "--wifi"]):
-            with patch("attitude_trainer.ground_station.wifi_reader") as wifi_reader:
+        with tempfile.TemporaryDirectory() as home:
+            with patch("attitude_trainer.ground_station.Path.home",
+                       return_value=Path(home)):
+                with patch("sys.argv", ["ground_station.py", "--wifi"]):
+                    with patch("attitude_trainer.ground_station.wifi_reader") as wifi_reader:
+                        with patch("attitude_trainer.ground_station.run") as run:
+                            main()
+
+            wifi_reader.assert_called_once_with("192.168.4.1", 4242)
+            self.assertEqual(run.call_args.args[1], "Wi-Fi 192.168.4.1:4242")
+            self.assertEqual(
+                Path(run.call_args.args[2]).parent,
+                Path(home) / "Documents" / "AttitudeTrainer",
+            )
+
+    def test_preserves_explicit_csv_path(self) -> None:
+        with patch("sys.argv", [
+            "ground_station.py", "--wifi", "192.168.4.1", "4242", "demo.csv"
+        ]):
+            with patch("attitude_trainer.ground_station.wifi_reader"):
                 with patch("attitude_trainer.ground_station.run") as run:
                     main()
 
-        wifi_reader.assert_called_once_with("192.168.4.1", 4242)
-        self.assertEqual(run.call_args.args[1], "Wi-Fi 192.168.4.1:4242")
+        self.assertEqual(run.call_args.args[2], "demo.csv")
+
+
+class UsbCliTests(unittest.TestCase):
+    def test_preserves_explicit_csv_path(self) -> None:
+        with patch("sys.argv", [
+            "ground_station.py", "/dev/test", "115200", "demo.csv"
+        ]):
+            with patch("attitude_trainer.ground_station.serial_reader"):
+                with patch("attitude_trainer.ground_station.run") as run:
+                    main()
+
+        self.assertEqual(run.call_args.args[2], "demo.csv")
 
 
 if __name__ == "__main__":

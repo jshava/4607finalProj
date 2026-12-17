@@ -8,9 +8,10 @@ left. The LCD and Pico GPIO use 3.3 V. Do not connect any LCD signal pin to 5 V.
 
 | Pico pin | Connection |
 |---|---|
-| GP3 | Calibration button; other switched side to GND |
-| GP4 | 330 Ω resistor, then status LED anode; LED cathode to GND |
-| GP5 | 330 Ω resistor, then red reset-indicator LED anode; LED cathode to GND |
+| GP16 | Calibration button; other switched side to GND |
+| GP17 | Recording-marker button; other switched side to GND |
+| GP18 | 330 Ω resistor, then red reset-indicator LED anode; LED cathode to GND |
+| GP19 | 330 Ω resistor, then status LED anode; LED cathode to GND |
 | GP6 | MPU-6050 SDA |
 | GP7 | MPU-6050 SCL |
 | GP8 | LCD pin 4, RS |
@@ -19,15 +20,21 @@ left. The LCD and Pico GPIO use 3.3 V. Do not connect any LCD signal pin to 5 V.
 | GP11 | LCD pin 12, DB5 |
 | GP12 | LCD pin 13, DB6 |
 | GP13 | LCD pin 14, DB7 |
-| GP14 | Recording-marker button; other switched side to GND |
 | 3V3(OUT) | LCD pin 2, VDD; MPU-6050 VCC |
 | GND | LCD pin 1, VSS; LCD pin 5, R/W; MPU-6050 GND; common ground |
+
+With GP0 at breadboard line 1, the alternate Pico header bank places GP16 at
+line 20, GP17 at line 19, GP18 at line 17, and GP19 at line 16. Use these pins
+for the buttons and LEDs grouped on that side of the breadboard.
 
 For the LCD, connect pin 3 (VO) to the wiper/middle terminal of a 10 kΩ
 contrast potentiometer; connect the pot's two outer terminals to 3V3(OUT) and
 GND. Leave LCD pins 7–10 (DB0–DB3) unconnected. Connect LCD pin 15 (LED+) to
-3V3(OUT) through a 25–33 Ω resistor, and pin 16 (LED−) to GND. The resistor
-limits backlight current; do not connect the backlight directly to a Pico GPIO.
+3V3(OUT) through a 100 Ω series resistor, and pin 16 (LED−) to GND. The
+ADM1602K-NSW-FBS/3.3V datasheet characterizes the backlight at 3.3 V with a
+100 Ω resistor; do not reduce the resistance or connect the backlight directly
+to a Pico GPIO without verifying the exact module's maximum LED current.
+See the [LCD datasheet](https://components101.com/sites/default/files/component_datasheet/16x2%20LCD%20Datasheet.pdf).
 
 The MPU-6050's AD0 should be connected to GND for address 0x68. Leave INT, XDA,
 and XCL unconnected. All grounds must be common.
@@ -38,8 +45,9 @@ breadboard center gap. For a separate physical reset button, connect a normally
 open button between the Pico's RUN pin and GND; this resets the Pico directly
 and does not use a GPIO.
 
-GP4 blinks while a laptop is connected over USB or Wi-Fi and fresh MPU readings
-are being sent. GP5 lights for about one second after power-up or reset.
+GP19 blinks while waiting for a laptop connection over USB or Wi-Fi, then stays
+lit while a host is connected. GP18 lights for about one second after
+power-up/reset and each time the calibration button is pressed.
 
 ## Build
 
@@ -54,7 +62,28 @@ cmake --build build-attitude-trainer
 ```
 
 Copy `build-attitude-trainer/attitude_trainer.uf2` to the Pico while it is in
-BOOTSEL mode.
+BOOTSEL mode. This target uses the ADM1602K 16x2 character LCD.
+
+### Optional GME12864-12 OLED
+
+The GME12864-12 variant described by the manufacturer as an SSD1306 I2C OLED
+uses a separate I2C bus on the character LCD's former control pins. Verify the
+exact module's controller and 3.3 V compatibility before wiring. Disconnect
+the character LCD and connect OLED GND to common GND, VCC to 3V3(OUT), SDA to
+GP8 (physical pin 11), and SCL to GP9 (physical pin 12). The MPU remains on its
+own bus at GP6/GP7. The OLED needs no backlight resistor or contrast
+potentiometer.
+
+Build the alternate firmware with:
+
+```sh
+cmake --build build-attitude-trainer --target attitude_trainer_oled
+```
+
+Flash `build-attitude-trainer/attitude_trainer_oled.uf2`. This uses the
+SSD1306 OLED on I2C addresses 0x3C or 0x3D and leaves the original
+`attitude_trainer.uf2` target unchanged as the character-LCD fallback. To
+revert, reconnect the character LCD and flash `attitude_trainer.uf2`.
 
 ## Peripheral bench test
 
@@ -69,8 +98,8 @@ Build it with:
 cmake --build build-attitude-trainer --target peripheral_test
 ```
 
-Flash `build-attitude-trainer/peripheral_test.uf2` to a Pico 2 W. Pressing GP3
-toggles the GP4 LED; pressing GP14 toggles the GP5 LED. The LCD shows both
+Flash `build-attitude-trainer/peripheral_test.uf2` to a Pico 2 W. Pressing GP16
+toggles the GP19 LED; pressing GP17 toggles the GP18 LED. The LCD shows both
 button-to-LED states, and USB serial reports each press. The circuit uses the
 pin mapping above; disconnect power before wiring, and verify the LCD's
 electrical requirements against its ADM1602K-NSW-FBS datasheet.
@@ -88,9 +117,9 @@ python3 -m pip install -r attitude_trainer/requirements.txt
 
 For USB, connect and power the Pico, then double-click `Launch Ground
 Station.command` in the repository folder. It finds the Pico, opens a live
-20-second rolling plot, and saves the full session to a timestamped CSV in the
-repository folder. Stop VS Code's Serial Monitor first if it is connected to
-the Pico.
+20-second rolling plot, and saves the full session to a timestamped CSV under
+`~/Documents/AttitudeTrainer`, outside the repository. Stop VS Code's Serial
+Monitor first if it is connected to the Pico.
 
 To run from a terminal or override the defaults, use:
 
@@ -119,7 +148,7 @@ python3 attitude_trainer/ground_station.py --wifi
 ```
 
 The Wi-Fi receiver also opens the live plot and saves the full session to a
-timestamped CSV. To override the defaults:
+timestamped CSV under `~/Documents/AttitudeTrainer`. To override the defaults:
 
 ```sh
 python3 attitude_trainer/ground_station.py --wifi 192.168.4.1 4242 flight_session.csv 30
@@ -128,8 +157,8 @@ python3 attitude_trainer/ground_station.py --wifi 192.168.4.1 4242 flight_sessio
 The USB receiver remains available as a fallback. The access-point and TCP
 implementation is isolated in `wifi_module.c` and `wifi_module.h`.
 
-With the MPU connected, press GP3 to capture the current roll/pitch as the
-zero-reference orientation; keep the model still while doing this. Press GP14
+With the MPU connected, press GP16 to capture the current roll/pitch as the
+zero-reference orientation; keep the model still while doing this. Press GP17
 to toggle the `RECORDING` marker. The ground station continues to save the full
 session CSV, and its `status` column marks which samples were captured while
 recording was on. While running, the firmware also prints
@@ -137,11 +166,12 @@ recording was on. While running, the firmware also prints
 
 The LCD shows relative roll and pitch and the recording/MPU state. If it says
 `Waiting for MPU`, check power, common ground, SDA on GP6, SCL on GP7, and AD0.
-The GP4 LED should blink only when a live MPU stream is reaching the laptop;
-GP5 should turn off about one second after startup.
+The GP19 LED should blink only when a live MPU stream is reaching the laptop;
+GP18 should turn off about one second after startup.
 
 Without command-line arguments, the receiver automatically selects the Pico and
-creates `attitude_YYYYMMDD_HHMMSS.csv`.
+creates `~/Documents/AttitudeTrainer/attitude_YYYYMMDD_HHMMSS.csv`. When a CSV
+path is explicitly supplied, that path is used instead.
 
 ```text
 sequence,time_ms,roll_deg,pitch_deg,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,status

@@ -19,10 +19,10 @@ int main(void) {
     stdio_init_all();
 
     uint32_t now_ms = to_ms_since_boot(get_absolute_time());
-    DebouncedButton button_3;
-    DebouncedButton button_14;
-    button_debounce_init(&button_3, CALIBRATE_BUTTON_GPIO, now_ms);
-    button_debounce_init(&button_14, RECORD_BUTTON_GPIO, now_ms);
+    DebouncedButton calibrate_button;
+    DebouncedButton record_button;
+    button_debounce_init(&calibrate_button, CALIBRATE_BUTTON_GPIO, now_ms);
+    button_debounce_init(&record_button, RECORD_BUTTON_GPIO, now_ms);
 
     gpio_init(STATUS_LED_GPIO);
     gpio_set_dir(STATUS_LED_GPIO, GPIO_OUT);
@@ -37,23 +37,27 @@ int main(void) {
     show_led_state(1, RECORD_BUTTON_GPIO, RESET_LED_GPIO, false);
     printf("PERIPHERAL_TEST_READY\n");
 
-    bool led_4_on = false;
-    bool led_5_on = false;
+    bool status_led_on = false;
+    bool reset_led_on = false;
     while (true) {
         now_ms = to_ms_since_boot(get_absolute_time());
 
-        if (button_debounce_pressed(&button_3, now_ms)) {
-            led_4_on = !led_4_on;
-            gpio_put(STATUS_LED_GPIO, led_4_on);
-            show_led_state(0, CALIBRATE_BUTTON_GPIO, STATUS_LED_GPIO, led_4_on);
-            printf("BUTTON,GP3,LED4,%s\n", led_4_on ? "ON" : "OFF");
+        if (button_debounce_pressed(&calibrate_button, now_ms)) {
+            status_led_on = !status_led_on;
+            gpio_put(STATUS_LED_GPIO, status_led_on);
+            show_led_state(0, CALIBRATE_BUTTON_GPIO, STATUS_LED_GPIO,
+                           status_led_on);
+            printf("BUTTON,GP%d,LED%d,%s\n", CALIBRATE_BUTTON_GPIO,
+                   STATUS_LED_GPIO, status_led_on ? "ON" : "OFF");
         }
 
-        if (button_debounce_pressed(&button_14, now_ms)) {
-            led_5_on = !led_5_on;
-            gpio_put(RESET_LED_GPIO, led_5_on);
-            show_led_state(1, RECORD_BUTTON_GPIO, RESET_LED_GPIO, led_5_on);
-            printf("BUTTON,GP14,LED5,%s\n", led_5_on ? "ON" : "OFF");
+        if (button_debounce_pressed(&record_button, now_ms)) {
+            reset_led_on = !reset_led_on;
+            gpio_put(RESET_LED_GPIO, reset_led_on);
+            show_led_state(1, RECORD_BUTTON_GPIO, RESET_LED_GPIO,
+                           reset_led_on);
+            printf("BUTTON,GP%d,LED%d,%s\n", RECORD_BUTTON_GPIO,
+                   RESET_LED_GPIO, reset_led_on ? "ON" : "OFF");
         }
 
         sleep_ms(5);

@@ -10,6 +10,7 @@ import time
 from contextlib import contextmanager
 from collections import deque
 from datetime import datetime
+from pathlib import Path
 from typing import Callable, ContextManager, Iterator
 
 # pyserial reads the Pico's USB serial stream. Keep the error explicit so a
@@ -46,6 +47,14 @@ CSV_HEADER = [
     "gz_dps",  # Angular velocity around the sensor Z axis, in degrees/second.
     "status",  # Latest parsed state/event; RECORDING marks the button-selected interval.
 ]
+
+
+def default_csv_path() -> str:
+    """Create the default session log under Documents, outside the repository."""
+    output_dir = Path.home() / "Documents" / "AttitudeTrainer"
+    output_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"attitude_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    return str(output_dir / filename)
 
 
 def find_pico_port() -> str:
@@ -344,9 +353,7 @@ def main() -> None:
             )
         host = wifi_args[0] if wifi_args else "192.168.4.1"
         port = int(wifi_args[1]) if len(wifi_args) > 1 else 4242
-        output = wifi_args[2] if len(wifi_args) > 2 else (
-            f"attitude_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
-        )
+        output = wifi_args[2] if len(wifi_args) > 2 else default_csv_path()
         window_seconds = float(wifi_args[3]) if len(wifi_args) > 3 else 20.0
         reader_context = wifi_reader(host, port)
         source_description = f"Wi-Fi {host}:{port}"
@@ -359,9 +366,7 @@ def main() -> None:
             )
         port = args[0] if args else find_pico_port()
         baud = int(args[1]) if len(args) > 1 else 115200
-        output = args[2] if len(args) > 2 else (
-            f"attitude_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
-        )
+        output = args[2] if len(args) > 2 else default_csv_path()
         window_seconds = float(args[3]) if len(args) > 3 else 20.0
         reader_context = serial_reader(port, baud)
         source_description = f"USB serial {port} at {baud} baud"
