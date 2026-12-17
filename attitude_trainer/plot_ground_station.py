@@ -13,6 +13,7 @@ def read_csv(path: str) -> dict[str, list[float]]:
         reader = csv.DictReader(csv_file)
         columns = {
             "time_ms": [],
+            "device_time_ms": [],
             "roll_deg": [],
             "pitch_deg": [],
             "ax_g": [],
@@ -24,7 +25,15 @@ def read_csv(path: str) -> dict[str, list[float]]:
         }
 
         for row in reader:
-            for name in columns:
+            receive_time = row.get("time_ms", "")
+            device_time = row.get("device_time_ms", "")
+            columns["time_ms"].append(
+                float(device_time if device_time else receive_time or 0.0)
+            )
+            columns["device_time_ms"].append(
+                float(device_time) if device_time else 0.0
+            )
+            for name in columns.keys() - {"time_ms", "device_time_ms"}:
                 value = row.get(name, "")
                 columns[name].append(float(value) if value else 0.0)
     return columns

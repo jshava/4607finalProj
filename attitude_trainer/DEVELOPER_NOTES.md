@@ -48,6 +48,13 @@ measurements and status into text rows, then calls the display driver's
 `oled_display_write_line`. The OLED driver uses a separate I2C controller,
 `i2c0` on GP8/GP9, so its screen updates do not share the MPU's I2C bus.
 
+When the ground station receives `CALIBRATED`, it clears the live roll/pitch
+trace so the graph starts from the new reference too. Gyroscope and
+accelerometer plot histories continue because calibration changes neither
+sensor measurement. The footer keeps the local date/time of the latest
+calibration visible, and the CSV marks its event row `CALIBRATED` with the
+session-relative `time_ms`. The CSV remains a continuous, full-session record.
+
 
 ### What turns the LEDs on and off
 
@@ -84,6 +91,11 @@ line reader splits on newline. In this setup, connect only the receiver Pico to
 the laptop. The handheld accepts one TCP client, and the ground station reads
 the receiver's USB serial stream.
 
+The handheld also repeats the current REC state in each once-per-second
+`HEARTBEAT,<time_ms>,<ON|OFF>` message. The ground station uses that state as a
+backup to the immediate `RECORDING,ON/OFF` button event, so a missed toggle
+message is corrected by the next heartbeat.
+
 ### DHCP, IP addresses, and lwIP in plain language
 
 The two-Pico receiver uses static address `192.168.4.2` because it previously
@@ -113,10 +125,67 @@ socket to `192.168.4.1:4242`; it is not the mode for the two-Pico bridge. (STILL
 DEVELOPMENT!)
 
 The receiver loop handles incoming lines, updates the live Matplotlib plot, and
-writes every pass to a full-session CSV under
-`~/Documents/AttitudeTrainer`. Deques retain only the recent 20-second display
-window; the CSV is not trimmed. The `RECORDING` state marks samples in the CSV
-but does not stop logging.
+writes received telemetry/events to a full-session CSV under
+`~/Documents/AttitudeTrainer`. By default the name is
+`attitude_YYYYMMDD_HHMMSS.csv`, for example
+`attitude_20261217_103245.csv`. It is created when the ground station starts;
+the CSV is flushed as it runs and closed when the plot window/session exits.
+The timestamp distinguishes ordinary test runs, but it has one-second
+precision, so reusing a custom name (or starting twice in the same second)
+can overwrite an existing file.
+
+To give a run a descriptive name without supplying a complete path, pass
+`--label`. The label is sanitized for use in a filename and appears before the
+timestamp:
+
+```sh
+python3 attitude_trainer/ground_station.py --label bench_test_01
+python3 attitude_trainer/ground_station.py --wifi --label bench_test_01
+```
+
+These produce a name such as
+`attitude_bench_test_01_20261217_103245.csv`. `--label` works in USB and Wi-Fi
+mode. An explicitly supplied CSV path takes precedence over the label.
+
+To select a complete CSV path instead, pass it as the third USB-mode argument
+after the port and baud rate. For example:
+
+```sh
+python3 attitude_trainer/ground_station.py /dev/cu.usbmodem1234 115200 \
+  "$HOME/Documents/AttitudeTrainer/bench_test_01.csv"
+```
+
+The destination folder must already exist when an explicit path is supplied;
+the default-path helper creates `~/Documents/AttitudeTrainer` automatically.
+
+The live plot uses deques to retain only the recent 20-second display window;
+the CSV is not trimmed. REC does not create a second file or pause logging.
+Instead, the `status` column contains `RECORDING` for rows in the selected
+interval and changes to `LIVE` when REC is turned off. This lets us find the
+recorded segment later while keeping pre- and post-test context in the same
+session file.
+
+CSV `time_ms` is laptop-relative receive time. If USB has buffered several
+sensor records, they may be read in the same millisecond and share this value.
+Each new `ATTITUDE` packet also carries `device_time_ms`, the handheld's uptime
+when it sampled the sensor. Use that column to compare the acquisition order
+and interval of readings; the offline plot uses it when present and falls back
+to `time_ms` for older CSV files. Event rows repeat the most recent sample's
+device time (or leave it blank before the first sample).
+
+The serial and Wi-Fi line readers are non-blocking. Before redrawing, the
+ground-station loop drains up to 256 queued messages, logs each received record,
+then refreshes the plots once. This keeps the UI from falling behind while
+preserving each telemetry sample in the CSV. Live plot x-coordinates use the
+handheld sample time when available, so samples received together in a batch
+still appear at their actual sampling intervals.
+
+The ground station treats the handheld's one-second heartbeat (or a valid
+`ATTITUDE` packet) as proof that the handheld is still reachable. If neither
+arrives for three seconds, it clears the live plot and readouts, displays
+`HANDHELD DISCONNECTED`, and marks CSV rows `DISCONNECTED`. The USB connection
+to the receiver can remain open during this outage. When telemetry returns,
+the dashboard resumes with fresh samples; old plot points are not restored.
 
 ### Is this concurrency?
 
