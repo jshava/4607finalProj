@@ -4,6 +4,7 @@
 # Standard-library modules handle CSV files, command-line options, timing, and
 # the rolling buffers used to keep only recent samples in the live plots.
 import csv
+import re
 import select
 import socket
 import sys
@@ -12,7 +13,7 @@ from contextlib import contextmanager
 from collections import deque
 from datetime import datetime
 from pathlib import Path
-from typing import Callable, ContextManager, Iterator
+from typing import Callable, ContextManager, Iterator, Optional, Tuple
 
 # pyserial reads the Pico's USB serial stream. Keep the error explicit so a
 # missing install is not mistaken for a disconnected or broken Pico.
@@ -51,12 +52,41 @@ CSV_HEADER = [
 ]
 
 
-def default_csv_path() -> str:
-    """Create the default session log under Documents, outside the repository."""
+def sanitize_session_label(label: str) -> str:
+    """Make a short, readable filename component from a user-supplied label."""
+    safe_label = re.sub(r"[^A-Za-z0-9_-]+", "_", label.strip()).strip("_-")
+    if not safe_label:
+        raise SystemExit("--label must include a letter or number")
+    return safe_label[:48]
+
+
+def default_csv_path(label: Optional[str] = None) -> str:
+    """Create a timestamped session log, optionally labeled, under Documents."""
     output_dir = Path.home() / "Documents" / "AttitudeTrainer"
     output_dir.mkdir(parents=True, exist_ok=True)
-    filename = f"attitude_{datetime.now().strftime('%Y%m%d_%H%M%S')}.csv"
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    label_part = f"{sanitize_session_label(label)}_" if label else ""
+    filename = f"attitude_{label_part}{timestamp}.csv"
     return str(output_dir / filename)
+
+
+def extract_session_label(
+    args: list[str],
+) -> Tuple[list[str], Optional[str]]:
+    """Remove and validate the optional --label value before mode parsing."""
+    if "--label" not in args:
+        return args, None
+    if args.count("--label") != 1:
+        raise SystemExit("Specify --label only once")
+
+    label_index = args.index("--label")
+    if label_index + 1 >= len(args) or args[label_index + 1].startswith("--"):
+        raise SystemExit("--label requires a test name")
+
+    label = sanitize_session_label(args[label_index + 1])
+
+    remaining_args = args[:label_index] + args[label_index + 2:]
+    return remaining_args, label
 
 
 def find_pico_port() -> str:
@@ -446,18 +476,21 @@ def run(
 
 def main() -> None:
     """Select USB serial or Wi-Fi telemetry, then start the receiver."""
-    args = sys.argv[1:]
+    args, session_label = extract_session_label(sys.argv[1:])
 
     if args and args[0] == "--wifi":
         wifi_args = args[1:]
         if len(wifi_args) > 4:
             raise SystemExit(
                 "Usage: ground_station.py --wifi [HOST] [PORT] [CSV_PATH] "
-                "[WINDOW_SECONDS]"
+                "[WINDOW_SECONDS] [--label TEST_NAME]"
             )
         host = wifi_args[0] if wifi_args else "192.168.4.1"
         port = int(wifi_args[1]) if len(wifi_args) > 1 else 4242
-        output = wifi_args[2] if len(wifi_args) > 2 else default_csv_path()
+        output = (
+            wifi_args[2] if len(wifi_args) > 2
+            else default_csv_path(session_label)
+        )
         window_seconds = float(wifi_args[3]) if len(wifi_args) > 3 else 20.0
         reader_context = wifi_reader(host, port)
         source_description = f"Wi-Fi {host}:{port}"
@@ -466,11 +499,12 @@ def main() -> None:
         # With no PORT, use USB identification to find exactly one connected Pico.
         if len(args) > 4:
             raise SystemExit(
-                "Usage: ground_station.py [PORT] [BAUD] [CSV_PATH] [WINDOW_SECONDS]"
+                "Usage: ground_station.py [PORT] [BAUD] [CSV_PATH] "
+                "[WINDOW_SECONDS] [--label TEST_NAME]"
             )
         port = args[0] if args else find_pico_port()
         baud = int(args[1]) if len(args) > 1 else 115200
-        output = args[2] if len(args) > 2 else default_csv_path()
+        output = args[2] if len(args) > 2 else default_csv_path(session_label)
         window_seconds = float(args[3]) if len(args) > 3 else 20.0
         reader_context = serial_reader(port, baud)
         source_description = f"USB serial {port} at {baud} baud"

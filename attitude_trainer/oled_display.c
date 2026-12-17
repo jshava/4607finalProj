@@ -1,3 +1,7 @@
+/*
+ * SSD1306-style OLED driver with a small built-in font and page framebuffer.
+ * Application text is rendered here so main.c does not depend on I2C details.
+ */
 #include "oled_display.h"
 
 #include <stddef.h>
@@ -151,6 +155,7 @@ bool oled_display_write_line(uint8_t row, const char *text) {
         return false;
     }
 
+    /* Page 1 is reserved for the divider; later text rows skip that page. */
     uint8_t page = row == 0 ? 0 : row + 1;
     uint8_t *page_buffer = &framebuffer[page * OLED_WIDTH];
     memset(page_buffer, 0, OLED_WIDTH);

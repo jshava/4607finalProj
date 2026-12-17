@@ -6,7 +6,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from attitude_trainer.ground_station import SocketLineReader, default_csv_path, main
+from attitude_trainer.ground_station import (
+    SocketLineReader,
+    default_csv_path,
+    main,
+)
 
 
 class DefaultCsvPathTests(unittest.TestCase):
@@ -19,6 +23,16 @@ class DefaultCsvPathTests(unittest.TestCase):
 
         self.assertEqual(output.parent, Path(home) / "Documents" / "AttitudeTrainer")
         self.assertRegex(output.name, r"^attitude_\d{8}_\d{6}\.csv$")
+
+    def test_includes_a_sanitized_label_in_the_default_filename(self) -> None:
+        with tempfile.TemporaryDirectory() as home:
+            with patch("attitude_trainer.ground_station.Path.home",
+                       return_value=Path(home)):
+                output = Path(default_csv_path("bench test #1"))
+
+        self.assertRegex(
+            output.name, r"^attitude_bench_test_1_\d{8}_\d{6}\.csv$"
+        )
 
 
 class SocketLineReaderTests(unittest.TestCase):
@@ -66,6 +80,21 @@ class WifiCliTests(unittest.TestCase):
                 Path(run.call_args.args[2]).parent,
                 Path(home) / "Documents" / "AttitudeTrainer",
             )
+
+    def test_uses_label_for_default_csv_name(self) -> None:
+        with tempfile.TemporaryDirectory() as home:
+            with patch("attitude_trainer.ground_station.Path.home",
+                       return_value=Path(home)):
+                with patch("sys.argv", [
+                    "ground_station.py", "--wifi", "--label", "bench_02"
+                ]):
+                    with patch("attitude_trainer.ground_station.wifi_reader"):
+                        with patch("attitude_trainer.ground_station.run") as run:
+                            main()
+
+            output = Path(run.call_args.args[2])
+
+        self.assertRegex(output.name, r"^attitude_bench_02_\d{8}_\d{6}\.csv$")
 
     def test_preserves_explicit_csv_path(self) -> None:
         with patch("sys.argv", [
